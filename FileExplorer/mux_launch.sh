@@ -5,7 +5,7 @@
 . /opt/muos/script/var/func.sh
 
 echo app >/tmp/act_go
-echo performance > "$(GET_VAR "device" "cpu/governor")"
+echo ondemand > "$(GET_VAR "device" "cpu/governor")"
 
 # Clean up any lingering instances or audio preview processes
 pkill -9 -f "file_explorer.py" 2>/dev/null

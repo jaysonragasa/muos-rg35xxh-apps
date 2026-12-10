@@ -302,6 +302,7 @@ class ExplorerGfxMixin:
         mc[key] = res
         return res
 
+    def truncate_text(self, text: str, font, max_w: int) -> str:
         if not text or max_w <= 0:
             return text
         w, _ = self.measure_text(text, font)
