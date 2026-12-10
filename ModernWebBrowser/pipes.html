@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Pipes Screensaver</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: pointer;
+  }
+  .hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+  .hud-btn {
+    background: rgba(22, 27, 34, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #e6edf3;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hud-btn:hover, .hud-btn:active {
+    background: #38bdf8;
+    color: #000;
+    border-color: #38bdf8;
+  }
+  .info-tag {
+    position: absolute;
+    bottom: 8px;
+    right: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 10px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a class="hud-btn" href="file:///usr/local/share/browser/home.html">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    Home
+  </a>
+  <button class="hud-btn" id="btn-reset" onclick="resetScene()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+    Reset
+  </button>
+</div>
+
+<div class="info-tag">WebGL 3D Pipes &bull; Tap anywhere to reset</div>
+<canvas id="c" width="640" height="480"></canvas>
+
+<script>
+var canvas = document.getElementById("c");
+var gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+
+function send(msg) {
+  try {
+    window.webkit.messageHandlers.osk.postMessage(JSON.stringify({action: "debug", text: msg}));
+  } catch(e) {}
+}
+
+var vsSource = `
+  attribute vec3 aPos;
+  attribute vec3 aNormal;
+  attribute vec3 aColor;
+  uniform mat4 uMVP;
+  varying vec3 vNormal;
+  varying vec3 vColor;
+  void main() {
+    vNormal = aNormal;
+    vColor = aColor;
+    gl_Position = uMVP * vec4(aPos, 1.0);
+  }
+`;
+
+var fsSource = `
+  precision mediump float;
+  varying vec3 vNormal;
+  varying vec3 vColor;
+  void main() {
+    vec3 light1 = normalize(vec3(0.5, 0.8, 0.6));
+    vec3 light2 = normalize(vec3(-0.6, -0.4, -0.5));
+    float d1 = max(dot(vNormal, light1), 0.0);
+    float d2 = max(dot(vNormal, light2), 0.0) * 0.4;
+    float amb = 0.3;
+    vec3 col = vColor * (d1 + d2 + amb);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function createShader(type, src) {
+  var s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  return s;
+}
+
+var prog = gl.createProgram();
+gl.attachShader(prog, createShader(gl.VERTEX_SHADER, vsSource));
+gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, fsSource));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+var aPos = gl.getAttribLocation(prog, "aPos");
+var aNormal = gl.getAttribLocation(prog, "aNormal");
+var aColor = gl.getAttribLocation(prog, "aColor");
+var uMVP = gl.getUniformLocation(prog, "uMVP");
+
+// Dynamic geometry buffers (interleaved: x,y,z, nx,ny,nz, r,g,b = 9 floats per vertex)
+var MAX_VERTS = 120000;
+var vertexData = new Float32Array(MAX_VERTS * 9);
+var vertCount = 0;
+
+var vbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, vertexData.byteLength, gl.DYNAMIC_DRAW);
+
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 36, 0);
+
+gl.enableVertexAttribArray(aNormal);
+gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 36, 12);
+
+gl.enableVertexAttribArray(aColor);
+gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 36, 24);
+
+function addQuad(p1, p2, p3, p4, n, col) {
+  if (vertCount + 6 >= MAX_VERTS) return;
+  var idx = vertCount * 9;
+  var pts = [p1, p2, p3,  p1, p3, p4];
+  for (var i = 0; i < 6; i++) {
+    var p = pts[i];
+    vertexData[idx++] = p[0];
+    vertexData[idx++] = p[1];
+    vertexData[idx++] = p[2];
+    vertexData[idx++] = n[0];
+    vertexData[idx++] = n[1];
+    vertexData[idx++] = n[2];
+    vertexData[idx++] = col[0];
+    vertexData[idx++] = col[1];
+    vertexData[idx++] = col[2];
+  }
+  vertCount += 6;
+}
+
+function addBox(minX, minY, minZ, maxX, maxY, maxZ, col) {
+  // Front (+Z)
+  addQuad([minX, minY, maxZ], [maxX, minY, maxZ], [maxX, maxY, maxZ], [minX, maxY, maxZ], [0, 0, 1], col);
+  // Back (-Z)
+  addQuad([maxX, minY, minZ], [minX, minY, minZ], [minX, maxY, minZ], [maxX, maxY, minZ], [0, 0, -1], col);
+  // Top (+Y)
+  addQuad([minX, maxY, maxZ], [maxX, maxY, maxZ], [maxX, maxY, minZ], [minX, maxY, minZ], [0, 1, 0], col);
+  // Bottom (-Y)
+  addQuad([minX, minY, minZ], [maxX, minY, minZ], [maxX, minY, maxZ], [minX, minY, maxZ], [0, -1, 0], col);
+  // Right (+X)
+  addQuad([maxX, minY, maxZ], [maxX, minY, minZ], [maxX, maxY, minZ], [maxX, maxY, maxZ], [1, 0, 0], col);
+  // Left (-X)
+  addQuad([minX, minY, minZ], [minX, minY, maxZ], [minX, maxY, maxZ], [minX, maxY, minZ], [-1, 0, 0], col);
+}
+
+var PALETTES = [
+  [0.0, 0.9, 1.0], // Neon Cyan
+  [1.0, 0.2, 0.8], // Laser Magenta
+  [0.2, 1.0, 0.3], // Retro Green
+  [1.0, 0.85, 0.1], // Golden Yellow
+  [1.0, 0.3, 0.1], // Crimson Red
+  [0.4, 0.6, 1.0]  // Electric Blue
+];
+
+var R = 0.25; // pipe radius
+var BOUNDS = 7;
+var DIRS = [
+  [ 1, 0, 0],
+  [-1, 0, 0],
+  [ 0, 1, 0],
+  [ 0,-1, 0],
+  [ 0, 0, 1],
+  [ 0, 0,-1]
+];
+
+var occupied = {};
+function pKey(x, y, z) { return `${x},${y},${z}`; }
+
+var Pipe = function(id, col) {
+  this.id = id;
+  this.col = col;
+  this.x = (Math.floor(Math.random() * 5) - 2);
+  this.y = (Math.floor(Math.random() * 5) - 2);
+  this.z = (Math.floor(Math.random() * 5) - 2);
+  this.dir = DIRS[Math.floor(Math.random() * DIRS.length)];
+  occupied[pKey(this.x, this.y, this.z)] = true;
+  // Starting elbow joint
+  addBox(this.x - R*1.2, this.y - R*1.2, this.z - R*1.2, this.x + R*1.2, this.y + R*1.2, this.z + R*1.2, this.col);
+};
+
+Pipe.prototype.step = function() {
+  var valid = [];
+  for (var i = 0; i < DIRS.length; i++) {
+    var d = DIRS[i];
+    if (d[0] === -this.dir[0] && d[1] === -this.dir[1] && d[2] === -this.dir[2]) continue;
+    var nx = this.x + d[0], ny = this.y + d[1], nz = this.z + d[2];
+    if (Math.abs(nx) <= BOUNDS && Math.abs(ny) <= BOUNDS && Math.abs(nz) <= BOUNDS) {
+      if (!occupied[pKey(nx, ny, nz)]) valid.push(d);
+    }
+  }
+
+  if (valid.length === 0) {
+    this.x = (Math.floor(Math.random() * 7) - 3);
+    this.y = (Math.floor(Math.random() * 7) - 3);
+    this.z = (Math.floor(Math.random() * 7) - 3);
+    this.dir = DIRS[Math.floor(Math.random() * DIRS.length)];
+    return;
+  }
+
+  var chosen = valid[Math.floor(Math.random() * valid.length)];
+  if (Math.random() < 0.65 && valid.indexOf(this.dir) !== -1) {
+    chosen = this.dir;
+  }
+
+  var turned = (chosen !== this.dir);
+  this.dir = chosen;
+
+  var ox = this.x, oy = this.y, oz = this.z;
+  this.x += this.dir[0];
+  this.y += this.dir[1];
+  this.z += this.dir[2];
+  occupied[pKey(this.x, this.y, this.z)] = true;
+
+  // Add pipe segment from (ox, oy, oz) to (x, y, z)
+  var minX = Math.min(ox, this.x) - R, maxX = Math.max(ox, this.x) + R;
+  var minY = Math.min(oy, this.y) - R, maxY = Math.max(oy, this.y) + R;
+  var minZ = Math.min(oz, this.z) - R, maxZ = Math.max(oz, this.z) + R;
+  addBox(minX, minY, minZ, maxX, maxY, maxZ, this.col);
+
+  // Add elbow joint
+  if (turned) {
+    var jR = R * 1.25;
+    addBox(this.x - jR, this.y - jR, this.z - jR, this.x + jR, this.y + jR, this.z + jR, this.col);
+  }
+};
+
+var pipes = [];
+function resetScene() {
+  occupied = {};
+  vertCount = 0;
+  pipes = [];
+  var n = 4;
+  for (var i = 0; i < n; i++) {
+    pipes.push(new Pipe(i, PALETTES[i % PALETTES.length]));
+  }
+}
+resetScene();
+
+// Camera orbit & projection
+var angle = 0.0;
+var stepCount = 0;
+
+function render() {
+  // Grow pipes
+  stepCount++;
+  if (stepCount % 2 === 0 && vertCount < MAX_VERTS - 500) {
+    for (var i = 0; i < pipes.length; i++) {
+      pipes[i].step();
+    }
+    // Update GPU buffer
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertexData.subarray(0, vertCount * 9));
+  }
+
+  // Auto-reset when scene fills
+  if (vertCount >= MAX_VERTS - 600 && stepCount % 120 === 0) {
+    resetScene();
+  }
+
+  angle += 0.008;
+  var c = Math.cos(angle), s = Math.sin(angle);
+  var fov = 0.16;
+  var aspect = 640 / 480;
+
+  var mvp = new Float32Array([
+    (c / aspect) * fov,  (s * 0.35) * fov,  s * 0.08,    0,
+    0,                   1.0 * fov,       -0.35 * 0.08,  0,
+    (-s / aspect) * fov, (c * 0.35) * fov,  c * 0.08,    0,
+    0,                   0,                0.5,          1
+  ]);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.viewport(0, 0, 640, 480);
+  gl.clearColor(0.01, 0.01, 0.03, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+  if (vertCount > 0) {
+    gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+  }
+
+  requestAnimationFrame(render);
+}
+
+canvas.addEventListener("click", resetScene);
+render();
+send("Pipes animation started!");
+</script>
+</body>
+</html>

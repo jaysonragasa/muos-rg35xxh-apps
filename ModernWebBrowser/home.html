@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RG35XX Web Browser</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d1117;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 12px;
+    user-select: none;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .time {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+    font-weight: 500;
+  }
+  .search-box {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    border-radius: 24px;
+    overflow: hidden;
+    border: 1px solid #30363d;
+    background: #161b22;
+  }
+  .search-input {
+    flex: 1;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    color: #f0f6fc;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-btn {
+    padding: 0 18px;
+    background: #2563eb;
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .search-btn:hover, .search-btn:active {
+    background: #1d4ed8;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 520px;
+  }
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+    text-decoration: none;
+    color: #c9d1d9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .card:hover, .card:active {
+    background: #21262d;
+    border-color: #58a6ff;
+    color: #ffffff;
+    transform: translateY(-2px);
+  }
+  .icon-svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+  }
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .footer-hints {
+    margin-top: 16px;
+    font-size: 10px;
+    color: #484f58;
+    text-align: center;
+  }
+  .hint-badge {
+    background: #161b22;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #30363d;
+    color: #8b949e;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">ANBERNIC WEB</div>
+  <div class="time" id="clock">00:00</div>
+</div>
+
+<form class="search-box" action="https://duckduckgo.com/" method="get">
+  <input class="search-input" type="text" name="q" placeholder="Search web or enter URL..." autocomplete="off">
+  <button class="search-btn" type="submit">Go</button>
+</form>
+
+<div class="grid">
+  <a class="card" href="https://duckduckgo.com">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <div class="label">DuckDuckGo</div>
+  </a>
+  <a class="card" href="https://www.google.com">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.761H12.545z"/></svg>
+    <div class="label">Google</div>
+  </a>
+  <a class="card" href="https://news.ycombinator.com">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    <div class="label">Hacker News</div>
+  </a>
+  <a class="card" href="https://old.reddit.com">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
+    <div class="label">Reddit</div>
+  </a>
+  <a class="card" href="file:///usr/local/share/browser/pipes.html">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18-.21 0-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18.21 0 .41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L5.78 7.65 12 11.14l6.22-3.49L12 4.15zm-7 5.18v6.72L11 19.5v-6.72L5 9.33zm14 0l-6 3.45v6.72l6-3.45V9.33z"/></svg>
+    <div class="label">3D Pipes</div>
+  </a>
+  <a class="card" href="https://m.youtube.com">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+    <div class="label">YouTube</div>
+  </a>
+  <a class="card" href="https://retroachievements.org">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-4.96C19.08 10.63 21 8.55 21 6V5c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+    <div class="label">RetroAchiev</div>
+  </a>
+  <a class="card" href="file:///usr/local/share/browser/weather.html">
+    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"/></svg>
+    <div class="label">Weather</div>
+  </a>
+</div>
+
+<div class="footer-hints">
+  <span class="hint-badge">L-Stick</span> Move Mouse &bull; <span class="hint-badge">A</span> Click &bull; <span class="hint-badge">R-Stick</span> Scroll &bull; <span class="hint-badge">Y</span> Address Bar &bull; <span class="hint-badge">SELECT</span> Fullscreen
+</div>
+
+<script>
+  function updateTime() {
+    var now = new Date();
+    var h = String(now.getHours()).padStart(2, '0');
+    var m = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('clock').textContent = h + ':' + m;
+  }
+  updateTime();
+  setInterval(updateTime, 10000);
+
+  document.querySelector('form').addEventListener('submit', function(e) {
+    var val = document.querySelector('.search-input').value.trim();
+    if (/^(https?:\/\/|[a-z0-9-]+\.[a-z]{2,})/i.test(val)) {
+      e.preventDefault();
+      if (!val.startsWith('http://') && !val.startsWith('https://')) {
+        val = 'https://' + val;
+      }
+      window.location.href = val;
+    }
+  });
+</script>
+
+</body>
+</html>

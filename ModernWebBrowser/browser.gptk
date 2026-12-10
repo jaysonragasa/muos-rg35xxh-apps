@@ -1,0 +1,37 @@
+mouse_scale = 5120
+mouse_delay = 16
+mouse_slow_scale = 35
+deadzone_mode = default
+deadzone_scale = 4096
+deadzone_x = 1000
+deadzone_y = 1000
+deadzone_triggers = 3000
+
+left_analog = mouse_movement
+
+right_analog_up = up
+right_analog_down = down
+right_analog_left = left
+right_analog_right = right
+
+up = up
+down = down
+left = left
+right = right
+
+a = mouse_left
+b = mouse_slow
+x = mouse_right
+y = f6
+
+l1 = backspace
+r1 = enter
+l2 = pageup
+r2 = pagedown
+l3 = mouse_left
+r3 = mouse_right
+
+start = enter
+back = esc
+guide = f11
+select = f11

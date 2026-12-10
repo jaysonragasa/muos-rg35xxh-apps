@@ -1,0 +1,26 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Personal / device-specific credentials & runtime state (NEVER commit!)
+wifi_profiles.json
+*_state.json
+user_state.json
+win31_ini.json
+boot_manager.enabled
+custom_sites.json
+
+# Runtime caches & logs
+cache/
+logos/
+*.log
+*.part
+*.tmp
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
