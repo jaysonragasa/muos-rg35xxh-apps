@@ -328,6 +328,7 @@ class RomDownloaderViewsMixin:
             g.draw_text("Select a ROM to preview", px + pw // 2, py + 216, g.f_small, (175, 208, 235), align="center")
 
     def _render_osk_modal(self, g):
+        self.hits = []  # Modal captures clicks exclusively
         oh = 204
         oy = SCREEN_H - oh
         g.fill_rect(0, 0, SCREEN_W, oy, (0, 0, 0), 120)
