@@ -85,6 +85,18 @@ GTK3 + WebKit2 HTML5 browser with Linux evdev gamepad cursor/scroll control and 
 
 ## Deploying to Your Anbernic
 
+### Option 1: Install `.muxapp` Packages via muOS Archive Manager (Recommended)
+1. Download any individual `.muxapp` package (or all 9 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/Anbernic-Apps/releases)** page.
+2. Copy the `.muxapp` file(s) to `/mnt/mmc/ARCHIVE/` on your SD card (via SD card reader or SFTP).
+3. On your Anbernic, open **Applications → Archive Manager** and select each `.muxapp` to install directly into `/mnt/mmc/MUOS/application/`.
+
+To build all 9 `.muxapp` packages locally from source:
+```powershell
+python build_muxapps.py
+```
+The verified `.muxapp` archives will be written to `dist/`.
+
+### Option 2: Direct SSH/SFTP Deployment (Developers)
 Each app includes its own `deploy.py` script (SSH/SFTP via `paramiko`). Set `ANBERNIC_HOST` to your device's IP address:
 
 ```powershell

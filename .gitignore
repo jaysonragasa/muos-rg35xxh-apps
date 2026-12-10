@@ -16,6 +16,8 @@ custom_sites.json
 # Runtime caches & logs
 cache/
 logos/
+dist/
+*.muxapp
 *.log
 *.part
 *.tmp

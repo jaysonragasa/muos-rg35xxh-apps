@@ -1,0 +1,138 @@
+name: Build & Publish muOS .muxapp Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (without leading 'v', e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release-muxapps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build and verify all 9 .muxapp packages
+        run: python3 build_muxapps.py --manifest
+
+      - name: Publish per-app & all-in-one GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, tempfile
+
+          repo = os.environ["GITHUB_REPO"]
+          sha = os.environ["COMMIT_SHA"]
+          ref_name = os.environ["REF_NAME"]
+          ver = os.environ.get("INPUT_VERSION") or ref_name.lstrip("v")
+          if ref_name.startswith("v"):
+              ver = ref_name[1:]
+
+          with open("dist/manifest.json", "r", encoding="utf-8") as f:
+              apps = json.load(f)
+
+          def publish_release(tag, title, notes, assets, is_latest=False):
+              with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tf:
+                  tf.write(notes)
+                  notes_file = tf.name
+              try:
+                  check = subprocess.run(["gh", "release", "view", tag], capture_output=True)
+                  if check.returncode == 0:
+                      cmd = ["gh", "release", "edit", tag, "--title", title, "--notes-file", notes_file]
+                      if is_latest:
+                          cmd.append("--latest")
+                      subprocess.run(cmd, check=True)
+                      subprocess.run(["gh", "release", "upload", tag, "--clobber"] + assets, check=True)
+                  else:
+                      cmd = [
+                          "gh", "release", "create", tag,
+                          "--target", sha,
+                          "--title", title,
+                          "--notes-file", notes_file,
+                      ]
+                      if is_latest:
+                          cmd.append("--latest")
+                      else:
+                          cmd.append("--latest=false")
+                      cmd.extend(assets)
+                      subprocess.run(cmd, check=True)
+                  print(f"Published release: {tag} ({title})")
+              finally:
+                  os.unlink(notes_file)
+
+          # 1. Publish one dedicated GitHub Release for each of the 9 applications
+          table_rows = []
+          for app in apps:
+              tag = f"{app['slug']}-v{ver}"
+              archive = app["archive"]
+              asset_path = os.path.join("dist", archive)
+              size_kb = os.path.getsize(asset_path) / 1024.0
+              img_url = f"https://raw.githubusercontent.com/{repo}/main/screenshots/{app['screenshot']}"
+              extra = f"\n\n{app['extra_note']}" if app.get("extra_note") else ""
+
+              notes = "\n".join([
+                  f"## {app['title']} (muOS `.muxapp` v{ver})",
+                  "",
+                  f"![{app['title']}]({img_url})",
+                  "",
+                  f"{app['summary']}{extra}",
+                  "",
+                  "### Installation on Anbernic RG35XX H (MustardOS / muOS)",
+                  f"1. Download **`{archive}`** below.",
+                  "2. Copy it to `/mnt/mmc/ARCHIVE/` on your SD card.",
+                  f"3. On your device, open **Applications → Archive Manager** and select **`{archive}`** to install into `/mnt/mmc/MUOS/application/{app['muos_name']}/`.",
+                  "",
+              ])
+              publish_release(
+                  tag=tag,
+                  title=f"{app['title']} v{ver}",
+                  notes=notes.strip() + "\n",
+                  assets=[asset_path],
+                  is_latest=False,
+              )
+              dl_url = f"https://github.com/{repo}/releases/download/{tag}/{archive}"
+              table_rows.append(
+                  f"| **{app['title']}** | [`{archive}`]({dl_url}) | {size_kb:.1f} KB | `{app['muos_name']}/` |"
+              )
+
+          # 2. Publish the combined v{ver} bundle release with all 9 .muxapp files attached
+          bundle_tag = f"v{ver}"
+          bundle_notes = (
+              f"## Anbernic Apps Collection v{ver} — All 9 muOS `.muxapp` Installers\n\n"
+              "Download individual `.muxapp` packages from the table or assets below, copy them to "
+              "`/mnt/mmc/ARCHIVE/`, and install via muOS **Applications → Archive Manager**.\n\n"
+              "| Application | `.muxapp` Package | Size | Installs To |\n"
+              "| :--- | :--- | ---: | :--- |\n"
+              + "\n".join(table_rows)
+              + "\n\n"
+              "> **Note:** `Modern_Web_Browser.muxapp` requires the separate GTK3/WebKit2 "
+              "`browser_runtime.squashfs` placed inside `/mnt/mmc/MUOS/application/Modern Web Browser/`.\n"
+          )
+          all_assets = [os.path.join("dist", a["archive"]) for a in apps]
+          publish_release(
+              tag=bundle_tag,
+              title=f"Anbernic Apps v{ver} (All 9 .muxapp Installers)",
+              notes=bundle_notes,
+              assets=all_assets,
+              is_latest=True,
+          )
+          PY
