@@ -25,7 +25,7 @@ TOP_FILES = [
     "boot_manager.py",
     "mux_launch.sh",
 ]
-PKG_DIRS = ["apps", "screensavers"]
+PKG_DIRS = ["shell", "apps", "screensavers"]
 LEGACY_FILES = ["screensavers.py", "metro_apps.py"]
 
 
@@ -63,7 +63,7 @@ def main():
     _, m_out, _ = ssh.exec_command(
         f'mkdir -p "{REMOTE_APP_DIR}" {mkdir_cmds}; '
         f'rm -f {rm_legacy}; '
-        f'rm -rf "{REMOTE_APP_DIR}/__pycache__" "{REMOTE_APP_DIR}/apps/__pycache__" "{REMOTE_APP_DIR}/screensavers/__pycache__"'
+        f'rm -rf "{REMOTE_APP_DIR}/__pycache__" "{REMOTE_APP_DIR}/shell/__pycache__" "{REMOTE_APP_DIR}/apps/__pycache__" "{REMOTE_APP_DIR}/screensavers/__pycache__"'
     )
     m_out.channel.recv_exit_status()
 
@@ -81,7 +81,7 @@ def main():
         f'sh -n "{REMOTE_APP_DIR}/mux_launch.sh" && echo "MUX_LAUNCH_OK"; '
         f'python3 -m py_compile {py_files} && echo "PY_COMPILE_OK"; '
         f'sync; '
-        f'ls -la "{REMOTE_APP_DIR}" "{REMOTE_APP_DIR}/apps" "{REMOTE_APP_DIR}/screensavers"'
+        f'ls -la "{REMOTE_APP_DIR}" "{REMOTE_APP_DIR}/shell" "{REMOTE_APP_DIR}/apps" "{REMOTE_APP_DIR}/screensavers"'
     )
     print(out.read().decode("utf-8", "ignore"))
     e = err.read().decode("utf-8", "ignore").strip()

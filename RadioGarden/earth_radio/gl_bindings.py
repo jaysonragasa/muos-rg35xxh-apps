@@ -500,10 +500,36 @@ def get_saved_brightness() -> int:
 
 
 def set_screen_backlight(on: bool, restore_val: int = 120):
+    """Toggle Allwinner H700 LCD backlight directly via /sys/kernel/debug/dispdbg (0..255).
+    Avoids muOS bright.sh's LCD_DISABLE / CURR_BRIGHT==NEW_BRIGHT wake-skip bugs."""
+    val = max(20, min(255, int(restore_val))) if on else 0
     try:
+        if on:
+            for p in ("/sys/class/graphics/fb0/blank", "/tmp/fb_blank"):
+                if os.path.exists(p):
+                    try:
+                        with open(p, "w") as f:
+                            f.write("0\n")
+                    except OSError:
+                        pass
+            try:
+                if os.path.exists("/tmp/mux_blank"):
+                    os.unlink("/tmp/mux_blank")
+            except OSError:
+                pass
+        if os.path.exists("/sys/kernel/debug/dispdbg/start"):
+            with open("/sys/kernel/debug/dispdbg/name", "w") as f:
+                f.write("lcd0")
+            with open("/sys/kernel/debug/dispdbg/command", "w") as f:
+                f.write("setbl")
+            with open("/sys/kernel/debug/dispdbg/param", "w") as f:
+                f.write(str(val))
+            with open("/sys/kernel/debug/dispdbg/start", "w") as f:
+                f.write("1")
+            return
         if os.path.exists(BRIGHT_SCRIPT):
             subprocess.Popen(
-                [BRIGHT_SCRIPT, str(restore_val if on else 0)],
+                [BRIGHT_SCRIPT, "R" if on else "0"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
     except Exception:

@@ -71,9 +71,9 @@ BANDS = [
     ("Online Streams", "Online"),
 ]
 SORT_MODES = [
-    ("popular", "Popular"),
     ("name_asc", "Name A-Z"),
     ("name_desc", "Name Z-A"),
+    ("popular", "Popular"),
     ("freq", "Frequency"),
     ("city", "City A-Z"),
 ]

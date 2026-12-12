@@ -166,11 +166,14 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 sid for sid in st.get("recents", []) if sid in self.stations_by_id
             ]
             self.last_station_id = st.get("last_station_id")
-            sm = st.get("sort_mode")
-            for i, (code, _) in enumerate(SORT_MODES):
-                if code == sm:
-                    self.sort_idx = i
-                    break
+            if st.get("sort_default_v2"):
+                sm = st.get("sort_mode")
+                for i, (code, _) in enumerate(SORT_MODES):
+                    if code == sm:
+                        self.sort_idx = i
+                        break
+            else:
+                self.sort_idx = 0  # Migrate existing state to Name A-Z default once
             gm = st.get("group_mode")
             for i, (code, _) in enumerate(GROUP_MODES):
                 if code == gm:
@@ -191,6 +194,7 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 "recents": self.recents[:60],
                 "last_station_id": self.last_station_id,
                 "sort_mode": SORT_MODES[self.sort_idx][0],
+                "sort_default_v2": True,
                 "group_mode": GROUP_MODES[self.group_idx][0],
                 "vis_mode": VIS_MODES[self.vis_idx][0],
             }

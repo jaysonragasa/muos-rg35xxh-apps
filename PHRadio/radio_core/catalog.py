@@ -323,29 +323,29 @@ class CatalogControllerMixin:
             q_parts = self.search_query.lower().split()
             self.list_mode = "stations"
             if tab == "PODCAST":
-                self.list_items = [
-                    p for p in self.podcasts
-                    if all(part in p["_search"] for part in q_parts)
-                ]
+                self.list_items = sorted(
+                    [p for p in self.podcasts if all(part in p["_search"] for part in q_parts)],
+                    key=lambda p: p.get("title", "").strip().lower(),
+                )
             elif tab == "TOP 40":
                 self.list_items = [
                     s for s in self.top_songs
                     if all(part in s["_search"] for part in q_parts)
                 ]
             else:
-                self.list_items = [
+                self.list_items = self._sort_stations([
                     s for s in self.stations
                     if all(part in s["_search"] for part in q_parts)
-                ]
+                ])
         elif self.sub_filter:
             ftype, fval = self.sub_filter
             self.list_mode = "stations"
             if ftype == "region":
-                self.list_items = [s for s in self.stations if s.get("region") == fval]
+                self.list_items = self._sort_stations([s for s in self.stations if s.get("region") == fval])
             elif ftype == "genre":
-                self.list_items = [s for s in self.stations if fval in s.get("genres", [])]
+                self.list_items = self._sort_stations([s for s in self.stations if fval in s.get("genres", [])])
             elif ftype == "band":
-                self.list_items = [s for s in self.stations if s.get("band") == fval]
+                self.list_items = self._sort_stations([s for s in self.stations if s.get("band") == fval])
             elif ftype == "podcast":
                 pid = fval["id"]
                 with self.pod_episodes_lock:
@@ -377,7 +377,7 @@ class CatalogControllerMixin:
                 self.list_items = self._build_all_list()
             elif tab == "PODCAST":
                 self.list_mode = "stations"
-                self.list_items = list(self.podcasts)
+                self.list_items = sorted(self.podcasts, key=lambda p: p.get("title", "").strip().lower())
             elif tab == "TOP 40":
                 self.list_mode = "stations"
                 self.list_items = list(self.top_songs)
@@ -385,10 +385,10 @@ class CatalogControllerMixin:
                     self.refresh_top_songs_async(notify=False)
             elif tab == "FAV":
                 self.list_mode = "stations"
-                self.list_items = [
+                self.list_items = self._sort_stations([
                     self.stations_by_id[sid] for sid in self.favorites
                     if sid in self.stations_by_id
-                ]
+                ])
             elif tab == "RECENT":
                 self.list_mode = "stations"
                 self.list_items = [
@@ -397,16 +397,16 @@ class CatalogControllerMixin:
                 ]
             elif tab == "REGION":
                 self.list_mode = "categories"
-                self.list_items = [
-                    {"type": "region", "name": r["name"], "count": r["count"]}
-                    for r in self.regions
-                ]
+                self.list_items = sorted(
+                    [{"type": "region", "name": r["name"], "count": r["count"]} for r in self.regions],
+                    key=lambda x: x["name"].lower(),
+                )
             elif tab == "GENRE":
                 self.list_mode = "categories"
-                self.list_items = [
-                    {"type": "genre", "name": g["name"], "count": g["count"]}
-                    for g in self.genres
-                ]
+                self.list_items = sorted(
+                    [{"type": "genre", "name": g["name"], "count": g["count"]} for g in self.genres],
+                    key=lambda x: x["name"].lower(),
+                )
             elif tab == "BAND":
                 self.list_mode = "categories"
                 self.list_items = [
@@ -580,14 +580,23 @@ class CatalogControllerMixin:
         target_station_id = None
         target_group_name = None
 
-        if self.list_mode == "stations" and self.list_items and 0 <= self.sel_idx < len(self.list_items):
+        # When returning from Player view, keep focus on the currently playing (or last Cover Flow) station!
+        if self.view == "player":
+            snap = self.engine.snapshot()
+            if snap["station"]:
+                target_station_id = snap["station"]["id"]
+            if target_station_id is None:
+                cf_st = self._cf_current_station()
+                if cf_st:
+                    target_station_id = cf_st.get("id")
+        elif self.list_mode == "stations" and self.list_items and 0 <= self.sel_idx < len(self.list_items):
             cur_item = self.list_items[self.sel_idx]
             if cur_item.get("_is_header"):
                 target_group_name = cur_item.get("group_key")
             else:
                 target_station_id = cur_item.get("id")
 
-        if target_station_id is None:
+        if target_station_id is None and target_group_name is None:
             snap = self.engine.snapshot()
             if snap["station"]:
                 target_station_id = snap["station"]["id"]

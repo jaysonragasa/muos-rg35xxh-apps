@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Build and verify all 9 .muxapp packages
+      - name: Build and verify all .muxapp packages
         run: python3 build_muxapps.py --manifest
 
       - name: Publish per-app & all-in-one GitHub Releases
@@ -114,23 +114,27 @@ jobs:
                   f"| **{app['title']}** | [`{archive}`]({dl_url}) | {size_kb:.1f} KB | `{app['muos_name']}/` |"
               )
 
-          # 2. Publish the combined v{ver} bundle release with all 9 .muxapp files attached
+          # 2. Publish the combined v{ver} bundle release with all .muxapp files attached
           bundle_tag = f"v{ver}"
+          n_apps = len(apps)
           bundle_notes = (
-              f"## Anbernic Apps Collection v{ver} — All 9 muOS `.muxapp` Installers\n\n"
+              f"## muOS RG35XX H Apps Collection v{ver} — All {n_apps} muOS `.muxapp` Installers\n\n"
               "Download individual `.muxapp` packages from the table or assets below, copy them to "
               "`/mnt/mmc/ARCHIVE/`, and install via muOS **Applications → Archive Manager**.\n\n"
               "| Application | `.muxapp` Package | Size | Installs To |\n"
               "| :--- | :--- | ---: | :--- |\n"
               + "\n".join(table_rows)
               + "\n\n"
-              "> **Note:** `Modern_Web_Browser.muxapp` requires the separate GTK3/WebKit2 "
+              "> **Windows 8 Dual-Boot Selection:** `Windows_8_Metro.muxapp` includes `boot_manager.py` "
+              "(choose between Windows 8, MustardOS, and Windows 3.1 at startup). On a fresh muOS install, "
+              "run `python Win8/install_dualboot.py` once to safely hook `/opt/muos/script/mux/frontend.sh`.\n\n"
+              "> **Modern Web Browser Note:** `Modern_Web_Browser.muxapp` requires the separate GTK3/WebKit2 "
               "`browser_runtime.squashfs` placed inside `/mnt/mmc/MUOS/application/Modern Web Browser/`.\n"
           )
           all_assets = [os.path.join("dist", a["archive"]) for a in apps]
           publish_release(
               tag=bundle_tag,
-              title=f"Anbernic Apps v{ver} (All 9 .muxapp Installers)",
+              title=f"muOS RG35XX H Apps v{ver} (All {n_apps} .muxapp Installers)",
               notes=bundle_notes,
               assets=all_assets,
               is_latest=True,

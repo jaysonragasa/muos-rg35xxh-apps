@@ -566,8 +566,11 @@ class MetroSettingsApp(BaseMetroApp):
 
 
 # ---------------------------------------------------------------------------
-# 8. ALL APPS DIRECTORY (Built-In Metro Apps + All Anbernic muOS Apps!)
+# 8. ALL APPS DIRECTORY (A-Z Letter Groups + Windows 8 Semantic Zoom Jump List)
 # ---------------------------------------------------------------------------
+ALL_LETTERS = ["#"] + [chr(c) for c in range(ord("A"), ord("Z") + 1)]
+
+
 @MetroAppRegistry.register
 class MetroAllApps(BaseMetroApp):
     app_id = "allapps"
@@ -575,100 +578,304 @@ class MetroAllApps(BaseMetroApp):
     def __init__(self, shell):
         self.shell = shell
         self.sel = 0
-        self.scroll = 0
+        self.scroll_y = 0
         self.hits = []
+        self.zoom_mode = False   # True = Semantic Zoom A-Z letter jump grid
+        self.zoom_sel = 0        # Index into ALL_LETTERS (0..26)
 
     def on_open(self):
         self.shell.refresh_anbernic_apps()
+        self.sel = 0
+        self.scroll_y = 0
+        self.zoom_mode = False
 
-    def _entries(self):
-        out = [
-            {"id": "weather", "name": "Weather (Open-Meteo)", "color": (27, 161, 226), "icon": "weather", "builtin": True},
-            {"id": "news",    "name": "News (Live RSS)",      "color": (162, 0, 37),   "icon": "news",    "builtin": True},
-            {"id": "photos",  "name": "Photos",               "color": (0, 171, 169),  "icon": "photos",  "builtin": True},
-            {"id": "games",   "name": "Games (ROM Library)",  "color": (16, 124, 16),  "icon": "games",   "builtin": True},
-            {"id": "muos_action::config",   "name": "muOS Settings",         "color": (0, 114, 198),  "icon": "muos",  "builtin": True},
-            {"id": "muos_action::launcher", "name": "MustardOS Main Menu",   "color": (196, 134, 12), "icon": "muos",  "builtin": True},
-            {"id": "clock",   "name": "Clock & Stopwatch",    "color": (106, 0, 255),  "icon": "clock",   "builtin": True},
-            {"id": "calc",    "name": "Calculator",           "color": (0, 138, 0),    "icon": "calc",    "builtin": True},
-            {"id": "taskmgr", "name": "Task Manager",         "color": (43, 87, 151),  "icon": "taskmgr", "builtin": True},
-            {"id": "monitor", "name": "System Monitor",       "color": (0, 80, 239),   "icon": "monitor", "builtin": True},
-            {"id": "settings","name": "Personalize Settings", "color": (128, 42, 148), "icon": "settings","builtin": True},
+    def _grouped_entries(self) -> tuple[list[tuple[str, list[dict]]], list[dict]]:
+        """Combine all apps, sort A-Z by name, and group by first character ('#', 'A'..'Z')."""
+        all_items = [
+            {"id": "calc",                  "name": "Calculator",           "color": (0, 138, 0),    "icon": "calc",     "builtin": True},
+            {"id": "clock",                 "name": "Clock & Stopwatch",    "color": (106, 0, 255),  "icon": "clock",    "builtin": True},
+            {"id": "games",                 "name": "Games (ROM Library)",  "color": (16, 124, 16),  "icon": "games",    "builtin": True},
+            {"id": "muos_action::config",   "name": "muOS Settings",        "color": (0, 114, 198),  "icon": "muos",     "builtin": True},
+            {"id": "muos_action::launcher", "name": "MustardOS Main Menu",  "color": (196, 134, 12), "icon": "muos",     "builtin": True},
+            {"id": "news",                  "name": "News (Live RSS)",      "color": (162, 0, 37),   "icon": "news",     "builtin": True},
+            {"id": "settings",              "name": "Personalize Settings", "color": (128, 42, 148), "icon": "settings", "builtin": True},
+            {"id": "photos",                "name": "Photos",               "color": (0, 171, 169),  "icon": "photos",   "builtin": True},
+            {"id": "monitor",               "name": "System Monitor",       "color": (0, 80, 239),   "icon": "monitor",  "builtin": True},
+            {"id": "taskmgr",               "name": "Task Manager",         "color": (43, 87, 151),  "icon": "taskmgr",  "builtin": True},
+            {"id": "weather",               "name": "Weather (Open-Meteo)", "color": (27, 161, 226), "icon": "weather",  "builtin": True},
         ]
         for a in self.shell.anbernic_apps:
-            out.append({
+            all_items.append({
                 "id": a["id"], "name": a["name"], "color": a["color"],
                 "icon": a["icon_hint"], "builtin": False, "app_info": a,
             })
-        return out
+
+        def _letter_key(item: dict) -> str:
+            nm = (item.get("name") or "").strip()
+            if nm and nm[0].isalpha():
+                return nm[0].upper()
+            return "#"
+
+        all_items.sort(key=lambda e: (0 if _letter_key(e) == "#" else 1, _letter_key(e), e["name"].lower()))
+
+        groups: list[tuple[str, list[dict]]] = []
+        buckets: dict[str, list[dict]] = {}
+        for item in all_items:
+            lk = _letter_key(item)
+            if lk not in buckets:
+                buckets[lk] = []
+                groups.append((lk, buckets[lk]))
+            buckets[lk].append(item)
+
+        flat = []
+        for _, items in groups:
+            flat.extend(items)
+        return groups, flat
+
+    def _build_layout_rows(self, groups):
+        """Build vertical visual layout items: ('header', letter, count, y) and ('row', [flat_idxs], y)."""
+        cols = 3
+        ch = 54
+        gap_y = 8
+        hdr_h = 30
+        y = 0
+        layout = []
+        idx_pos = {}
+        letter_target = {}  # letter -> (first_flat_idx, header_y)
+        flat_idx = 0
+
+        for gi, (gtitle, items) in enumerate(groups):
+            if gi > 0:
+                y += 12
+            letter_target[gtitle] = (flat_idx, y)
+            layout.append(("header", gtitle, len(items), y))
+            y += hdr_h
+            for r0 in range(0, len(items), cols):
+                chunk = list(range(flat_idx, min(flat_idx + cols, flat_idx + (len(items) - r0))))
+                row_i = len(layout)
+                layout.append(("row", chunk, y))
+                for ci, fi in enumerate(chunk):
+                    idx_pos[fi] = (row_i, ci, y, y + ch)
+                flat_idx += len(chunk)
+                y += ch + gap_y
+
+        return layout, idx_pos, letter_target, y
+
+    def _open_zoom(self, cur_letter: str = ""):
+        groups, flat = self._grouped_entries()
+        avail = {g for g, _ in groups}
+        if not cur_letter and flat and 0 <= self.sel < len(flat):
+            nm = (flat[self.sel].get("name") or "").strip()
+            cur_letter = nm[0].upper() if (nm and nm[0].isalpha()) else "#"
+        if cur_letter in ALL_LETTERS and cur_letter in avail:
+            self.zoom_sel = ALL_LETTERS.index(cur_letter)
+        else:
+            for i, lt in enumerate(ALL_LETTERS):
+                if lt in avail:
+                    self.zoom_sel = i
+                    break
+        self.zoom_mode = True
+
+    def _jump_to_letter(self, letter: str):
+        groups, _ = self._grouped_entries()
+        _, _, letter_target, _ = self._build_layout_rows(groups)
+        if letter not in letter_target:
+            return
+        first_idx, hdr_y = letter_target[letter]
+        self.sel = first_idx
+        self.scroll_y = hdr_y
+        self.zoom_mode = False
 
     def on_dpad(self, dx, dy):
-        ents = self._entries()
-        if ents:
-            self.sel = (self.sel + dx + dy * 3) % len(ents)
+        groups, flat = self._grouped_entries()
+        if self.zoom_mode:
+            cols = 7
+            step = dx + dy * cols
+            if step == 0:
+                return
+            avail = {g for g, _ in groups}
+            cur = self.zoom_sel
+            for _ in range(len(ALL_LETTERS)):
+                cur = (cur + step) % len(ALL_LETTERS)
+                if ALL_LETTERS[cur] in avail:
+                    self.zoom_sel = cur
+                    return
+            return
+
+        if not flat:
+            return
+        self.sel = max(0, min(len(flat) - 1, self.sel))
+        if dx != 0:
+            self.sel = (self.sel + dx) % len(flat)
+            return
+        if dy != 0:
+            layout, _, _, _ = self._build_layout_rows(groups)
+            row_entries = [item[1] for item in layout if item[0] == "row"]
+            cur_r = 0
+            cur_c = 0
+            for ri, r_idxs in enumerate(row_entries):
+                if self.sel in r_idxs:
+                    cur_r = ri
+                    cur_c = r_idxs.index(self.sel)
+                    break
+            nxt_r = (cur_r + dy) % len(row_entries)
+            nxt_row = row_entries[nxt_r]
+            self.sel = nxt_row[min(cur_c, len(nxt_row) - 1)]
 
     def on_button(self, btn):
-        ents = self._entries()
+        if self.zoom_mode:
+            if btn in ("B", "X"):
+                self.zoom_mode = False
+            elif btn == "A":
+                self._jump_to_letter(ALL_LETTERS[self.zoom_sel])
+            return
+
+        _, flat = self._grouped_entries()
         if btn == "B":
             self.shell.close_app()
-        elif btn == "A" and ents:
-            self.shell.launch_entry_id(ents[self.sel]["id"])
-        elif btn == "Y" and ents:
-            self.shell.pin_entry_to_start(ents[self.sel])
+        elif btn == "X":
+            self._open_zoom()
+        elif btn == "A" and flat:
+            self.shell.launch_entry_id(flat[self.sel]["id"])
+        elif btn == "Y" and flat:
+            self.shell.pin_entry_to_start(flat[self.sel])
 
     def on_click(self, mx, my):
         for x1, y1, x2, y2, kind, val in reversed(self.hits):
             if x1 <= mx < x2 and y1 <= my < y2:
                 if kind == "back":
-                    self.shell.close_app()
+                    if self.zoom_mode:
+                        self.zoom_mode = False
+                    else:
+                        self.shell.close_app()
+                elif kind == "open_zoom":
+                    self._open_zoom(val)
+                elif kind == "zoom_letter":
+                    self._jump_to_letter(val)
                 elif kind == "pin":
-                    ents = self._entries()
-                    if 0 <= val < len(ents):
-                        self.shell.pin_entry_to_start(ents[val])
+                    _, flat = self._grouped_entries()
+                    if 0 <= val < len(flat):
+                        self.shell.pin_entry_to_start(flat[val])
                 elif kind == "launch":
-                    ents = self._entries()
-                    if 0 <= val < len(ents):
+                    _, flat = self._grouped_entries()
+                    if 0 <= val < len(flat):
                         self.sel = val
-                        self.shell.launch_entry_id(ents[val]["id"])
+                        self.shell.launch_entry_id(flat[val]["id"])
                 return
+
+    def _render_zoom_grid(self, g, groups):
+        draw_metro_header(g, "Jump to Letter", (0, 0, 0), self.hits)
+        counts = {lt: len(items) for lt, items in groups}
+
+        cols = 7
+        tw, th = 68, 68
+        gap = 10
+        grid_w = cols * tw + (cols - 1) * gap
+        ox = (SCREEN_W - grid_w) // 2
+        oy = 88
+
+        for i, lt in enumerate(ALL_LETTERS):
+            r, c = divmod(i, cols)
+            x = ox + c * (tw + gap)
+            y = oy + r * (th + gap)
+            cnt = counts.get(lt, 0)
+            has_apps = cnt > 0
+            sel = (i == self.zoom_sel) and has_apps
+
+            if has_apps:
+                g.fill_rect(x, y, tw, th, (0, 120, 212) if not sel else (27, 161, 226), 245)
+                if sel:
+                    g.draw_rect(x - 2, y - 2, tw + 4, th + 4, (255, 255, 255), 255, thick=2)
+                g.draw_text(lt, x + tw // 2, y + th // 2 - 4, g.f_h1, (255, 255, 255), align="center_both")
+                g.draw_text(str(cnt), x + tw - 7, y + th - 14, g.f_micro, (205, 236, 255), align="right")
+                self.hits.append((x, y, x + tw, y + th, "zoom_letter", lt))
+            else:
+                g.fill_rect(x, y, tw, th, (0, 0, 0), 95)
+                g.draw_rect(x, y, tw, th, (255, 255, 255), 28, thick=1)
+                g.draw_text(lt, x + tw // 2, y + th // 2, g.f_h1, (115, 130, 150), align="center_both")
+
+        g.fill_rect(0, SCREEN_H - 28, SCREEN_W, 28, (0, 0, 0), 140)
+        g.draw_text("Click a letter or press [A] to jump   [B / X] Cancel",
+                    SCREEN_W // 2, SCREEN_H - 14, g.f_small, (220, 232, 245), align="center_both")
 
     def render(self, g, anim_t: float):
         self.hits = []
         g.draw_start_bg(self.shell.theme_idx, 0.0, anim_t, self.shell.bg_image_path)
-        draw_metro_header(g, "All Apps", (0, 0, 0), self.hits)
 
-        ents = self._entries()
-        cols = 3
-        vis_rows = 6
-        if self.sel // cols < self.scroll:
-            self.scroll = self.sel // cols
-        elif self.sel // cols >= self.scroll + vis_rows:
-            self.scroll = self.sel // cols - vis_rows + 1
+        groups, flat = self._grouped_entries()
+        if self.zoom_mode:
+            self._render_zoom_grid(g, groups)
+            return
+
+        draw_metro_header(g, "All Apps (A-Z)", (0, 0, 0), self.hits)
+        # Quick A-Z Jump pill in top-right header
+        g.fill_rect(SCREEN_W - 122, 18, 102, 28, (27, 161, 226), 215)
+        g.draw_text("A-Z Jump [X]", SCREEN_W - 71, 32, g.f_micro, (255, 255, 255), align="center_both")
+        self.hits.append((SCREEN_W - 122, 18, SCREEN_W - 20, 46, "open_zoom", ""))
+
+        if not flat:
+            return
+        self.sel = max(0, min(len(flat) - 1, self.sel))
+
+        layout, idx_pos, _, total_h = self._build_layout_rows(groups)
+        view_top = 66
+        view_h = SCREEN_H - view_top - 30
+
+        # Auto-scroll smoothly so selected item (and its group header if top row) stays visible
+        _, _, sy_top, sy_bot = idx_pos[self.sel]
+        if sy_top - 34 < self.scroll_y:
+            self.scroll_y = max(0, sy_top - 34)
+        elif sy_bot > self.scroll_y + view_h:
+            self.scroll_y = sy_bot - view_h
+        max_scroll = max(0, total_h - view_h)
+        self.scroll_y = max(0, min(max_scroll, self.scroll_y))
 
         cw, ch = 194, 54
         pinned_ids = {t["app_id"] for t in self.shell.tiles}
-        for r in range(vis_rows):
-            for c in range(cols):
-                idx = (self.scroll + r) * cols + c
-                if idx >= len(ents):
-                    break
-                e = ents[idx]
-                x, y = 20 + c * (cw + 10), 74 + r * (ch + 8)
-                sel = (idx == self.sel)
-                g.fill_rect(x, y, cw, ch, (0, 0, 0), 115 if sel else 78)
-                if sel:
-                    g.draw_rect(x, y, cw, ch, (255, 255, 255), 230, thick=2)
-                g.fill_rect(x + 6, y + 6, 42, 42, e["color"])
-                g.draw_metro_icon(e["icon"], x + 27, y + 27, 22, anim_t)
-                g.draw_text(e["name"], x + 56, y + 10, g.f_bold, (255, 255, 255), max_w=cw - 62)
-                is_pin = e["id"] in pinned_ids
-                g.draw_text("Pinned" if is_pin else "+ Pin [Y]", x + 56, y + 30, g.f_micro,
-                            (120, 235, 165) if is_pin else (180, 215, 255))
-                self.hits.append((x, y, x + cw, y + ch, "launch", idx))
-                if not is_pin:
-                    self.hits.append((x + 54, y + 26, x + 120, y + 48, "pin", idx))
 
-        g.draw_text("[A] Launch App   [Y] Pin to Start   [B] Back to Start",
+        for item in layout:
+            if item[0] == "header":
+                _, gtitle, gcount, gy = item
+                dy = view_top + gy - self.scroll_y
+                if dy + 28 < view_top or dy > view_top + view_h:
+                    continue
+                # Iconic clickable Windows 8 A-Z square accent letter badge + divider line
+                g.fill_rect(20, dy + 2, 24, 24, (27, 161, 226), 245)
+                g.draw_text(gtitle, 32, dy + 14, g.f_h2, (255, 255, 255), align="center_both")
+                g.fill_rect(50, dy + 24, SCREEN_W - 72, 1, (255, 255, 255), 55)
+                g.draw_text(f"{gcount}", SCREEN_W - 24, dy + 10, g.f_micro, (180, 215, 245), align="right")
+                self.hits.append((20, dy, SCREEN_W - 20, dy + 28, "open_zoom", gtitle))
+            else:
+                _, idxs, ry = item
+                dy = view_top + ry - self.scroll_y
+                if dy + ch < view_top or dy > view_top + view_h:
+                    continue
+                for c, idx in enumerate(idxs):
+                    e = flat[idx]
+                    x = 20 + c * (cw + 10)
+                    sel = (idx == self.sel)
+                    g.fill_rect(x, dy, cw, ch, (0, 0, 0), 125 if sel else 82)
+                    if sel:
+                        g.draw_rect(x, dy, cw, ch, (255, 255, 255), 235, thick=2)
+                    g.fill_rect(x + 6, dy + 6, 42, 42, e["color"])
+                    g.draw_metro_icon(e["icon"], x + 27, dy + 27, 22, anim_t)
+                    g.draw_text(e["name"], x + 56, dy + 10, g.f_bold, (255, 255, 255), max_w=cw - 62)
+                    is_pin = e["id"] in pinned_ids
+                    g.draw_text("Pinned" if is_pin else "+ Pin [Y]", x + 56, dy + 30, g.f_micro,
+                                (120, 235, 165) if is_pin else (180, 215, 255))
+                    self.hits.append((x, dy, x + cw, dy + ch, "launch", idx))
+                    if not is_pin:
+                        self.hits.append((x + 54, dy + 26, x + 120, dy + 48, "pin", idx))
+
+        # Subtle scrollbar on right if scrollable
+        if max_scroll > 0:
+            bar_h = max(24, int(view_h * view_h / float(total_h)))
+            bar_y = view_top + int((view_h - bar_h) * (self.scroll_y / float(max_scroll)))
+            g.fill_rect(SCREEN_W - 8, view_top, 4, view_h, (255, 255, 255), 28)
+            g.fill_rect(SCREEN_W - 8, bar_y, 4, bar_h, (255, 255, 255), 165)
+
+        g.fill_rect(0, SCREEN_H - 28, SCREEN_W, 28, (0, 0, 0), 140)
+        g.draw_text("[A] Launch   [Y] Pin   [X] A-Z Jump (or click any letter)   [B] Back",
                     SCREEN_W // 2, SCREEN_H - 14, g.f_small, (220, 232, 245), align="center_both")
 
 

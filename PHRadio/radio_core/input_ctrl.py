@@ -259,6 +259,7 @@ class RadioInputMixin:
                 self._cf_sync_to_browser()
                 self.view = "browser"
             elif btn == BTN_START:
+                self._cf_sync_to_browser()
                 st = self._cf_current_station()
                 snap = self.engine.snapshot()
                 if snap["station"] is None and st:

@@ -37,13 +37,21 @@ APP_SPECS = [
         "screenshot": "win8_start.png",
         "summary": (
             "Windows 8 Metro shell with animated Live Tiles (`slide_up` & 3D cosine flip), "
-            "drag-and-drop/resizing, Charms Bar, Open-Meteo Weather, Live RSS News, Photos, "
-            "Xbox Games (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, "
-            "System Monitor, Dual-Boot Manager, NTOSKRNL 6.2 kernel, and 7 screensavers "
-            "(Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock)."
+            "drag-and-drop/resizing, Charms Bar, A–Z All Apps directory with Semantic Zoom jump grid, "
+            "Open-Meteo Weather, Live RSS News, Photos, Xbox Games (with Core / Governor / Control "
+            "Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, "
+            "7 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open "
+            "World & Skyblock), and the Windows 8 Blue Dual-Boot Selection Manager (Windows 8, "
+            "MustardOS, and Windows 3.1)."
+        ),
+        "extra_note": (
+            "> **Dual-Boot Selection:** `boot_manager.py` and the Settings Dual-Boot toggle are "
+            "bundled in this `.muxapp`. On a fresh muOS install, run `python Win8/install_dualboot.py` "
+            "from the repository once to safely hook `/opt/muos/script/mux/frontend.sh` (creates a "
+            "reversible backup at `frontend.sh.bak` and supports `--uninstall`)."
         ),
         "files": ["win8.py", "metro_gfx.py", "feeds.py", "nt_kernel.py", "boot_manager.py", "mux_launch.sh"],
-        "pkg_dirs": ["apps", "screensavers"],
+        "pkg_dirs": ["shell", "apps", "screensavers"],
         "extra": [],
         "exec_files": {"mux_launch.sh", "win8.py"},
     },
@@ -189,6 +197,60 @@ APP_SPECS = [
         "pkg_dirs": ["browser_core"],
         "extra": [],
         "exec_files": {"mux_launch.sh", "browser.py"},
+    },
+    {
+        "slug": "bluetooth-audio-receiver",
+        "title": "Bluetooth Audio Receiver",
+        "archive": "Bluetooth_Audio_Receiver.muxapp",
+        "muos_name": "Bluetooth Audio Receiver",
+        "src_dir": "BluetoothAudioReceiver",
+        "screenshot": "bluetooth_audio_receiver.png",
+        "summary": (
+            "Turns your Anbernic RG35XX H into a wireless Bluetooth A2DP Speaker for Spotify, "
+            "YouTube, or any phone audio — featuring Just-Works auto-pairing, live AVRCP track "
+            "metadata & Play/Pause/Next/Prev remote controls, 4 real-time PipeWire FFT visualizers, "
+            "persistent paired devices, and Pocket Screen-Off mode."
+        ),
+        "files": ["bt_receiver.py", "mux_launch.sh"],
+        "pkg_dirs": ["bt_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "bt_receiver.py"},
+    },
+    {
+        "slug": "gta-3d",
+        "title": "Vice Blocks 3D (GTA 3D)",
+        "archive": "GTA_3D.muxapp",
+        "muos_name": "GTA 3D",
+        "src_dir": "GTA3D",
+        "screenshot": "gta3d.png",
+        "summary": (
+            "Hardware-accelerated OpenGL ES 2.0 low-poly 3D open-world GTA action game for "
+            "Anbernic RG35XX H: explore a 6x6 block Vice City with beach & parks, walk/sprint/jump, "
+            "punch & shoot (Fists, 9mm Pistol, Uzi SMG, Shotgun), steal & drive cars, outrun "
+            "smart NPCs & 5-Star Police cruisers, with rotating radar minimap and procedural SFX."
+        ),
+        "files": ["gta3d.py", "mux_launch.sh"],
+        "pkg_dirs": ["gta_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "gta3d.py"},
+    },
+    {
+        "slug": "cs-3d",
+        "title": "Counter-Strike 3D (CS 3D)",
+        "archive": "CS_3D.muxapp",
+        "muos_name": "CS 3D",
+        "src_dir": "CS3D",
+        "screenshot": "cs3d.png",
+        "summary": (
+            "Zero-flicker Mali-G31 OpenGL ES 2.0 5v5 Counter-Strike tactical FPS for Anbernic "
+            "RG35XX H: Dust2-style 3D arena (Site A, Site B, Mid Double Doors, Long A, B Tunnels), "
+            "smart waypoint CT/T bots, Buy Menu (AK-47, M4A4, AWP w/ L2 Scope, MP9, Nova, HE Grenade, "
+            "Armor, Defuse Kit), headshots, C4 plant/defuse, spectator bot takeover, killfeed & radar."
+        ),
+        "files": ["cs3d.py", "mux_launch.sh"],
+        "pkg_dirs": ["cs_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "cs3d.py"},
     },
 ]
 
