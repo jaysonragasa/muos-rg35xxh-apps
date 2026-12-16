@@ -79,7 +79,42 @@ jobs:
               finally:
                   os.unlink(notes_file)
 
-          # 1. Publish one dedicated GitHub Release for each of the 9 applications
+          # 0. Clean up any legacy ROM Downloader releases, tags, and bundle assets
+          existing_raw = subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/releases?per_page=100"],
+              text=True,
+          )
+          for rel in json.loads(existing_raw):
+              rtag = rel["tag_name"]
+              if rtag.startswith("rom-downloader-"):
+                  subprocess.run(
+                      ["gh", "release", "delete", rtag, "--yes", "--cleanup-tag"],
+                      check=False,
+                  )
+                  print(f"Removed legacy release & tag: {rtag}")
+                  continue
+              for asset in rel.get("assets", []):
+                  if asset["name"] == "ROM_Downloader.muxapp":
+                      subprocess.run(
+                          ["gh", "release", "delete-asset", rtag, "ROM_Downloader.muxapp", "--yes"],
+                          check=False,
+                      )
+                      print(f"Removed ROM_Downloader.muxapp asset from {rtag}")
+              body = rel.get("body") or ""
+              if "ROM_Downloader.muxapp" in body or "ROM Downloader" in body:
+                  cleaned = "\n".join(
+                      ln for ln in body.splitlines()
+                      if "ROM_Downloader.muxapp" not in ln and "ROM Downloader" not in ln
+                  )
+                  with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tf:
+                      tf.write(cleaned + "\n")
+                      cpath = tf.name
+                  try:
+                      subprocess.run(["gh", "release", "edit", rtag, "--notes-file", cpath], check=False)
+                  finally:
+                      os.unlink(cpath)
+
+          # 1. Publish one dedicated GitHub Release for each current application
           table_rows = []
           for app in apps:
               tag = f"{app['slug']}-v{ver}"
