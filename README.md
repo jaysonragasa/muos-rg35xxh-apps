@@ -6,22 +6,22 @@ A collection of native Python / SDL2 / OpenGL ES2 applications built for the **A
 
 ## Applications & Screenshots
 
-### 1. Windows 8 Metro (`Win8/`)
-Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, **MuBox Games** (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, **11 screensavers** (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and Starfield + Asteroids), and the **Windows 8 Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **Windows 8**, **MustardOS (muOS)**, or **Windows 3.1** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
+### 1. MuOS Live Tiles (`Win8/`)
+Modern Metro-style Start Screen shell for muOS with animated Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, **MuBox Games** (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, **11 screensavers** (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and Starfield + Asteroids), and the **Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **MuOS Live Tiles**, **MustardOS (muOS)**, or **Windows 3.1** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
 
-> **Dual-Boot Selection Note:** `Windows_8_Metro.muxapp` bundles `boot_manager.py` and the in-app Dual-Boot toggle in Settings. On a fresh muOS installation, run `python Win8/install_dualboot.py` once from your PC to safely hook `/opt/muos/script/mux/frontend.sh` (automatically preserves an untouched `/opt/muos/script/mux/frontend.sh.bak`, validates syntax with `sh -n`, and can be toggled OFF in Settings or completely removed anytime with `python Win8/install_dualboot.py --uninstall`).
+> **Dual-Boot Selection Note:** `MuOS_Live_Tiles.muxapp` bundles `boot_manager.py` and the in-app Dual-Boot toggle in Settings. On a fresh muOS installation, run `python Win8/install_dualboot.py` once from your PC to safely hook `/opt/muos/script/mux/frontend.sh` (automatically preserves an untouched `/opt/muos/script/mux/frontend.sh.bak`, validates syntax with `sh -n`, and can be toggled OFF in Settings or completely removed anytime with `python Win8/install_dualboot.py --uninstall`).
 
-| Start Screen & Charms Bar | Windows 8 Dual-Boot Selection |
+| Start Screen & Charms Bar | Dual-Boot Selection Manager |
 | :---: | :---: |
-| ![Windows 8 Start Screen](screenshots/win8_start.png) | ![Windows 8 Dual-Boot Manager](screenshots/win8_dualboot.png) |
+| ![MuOS Live Tiles Start Screen](screenshots/win8_start.png) | ![MuOS Live Tiles Dual-Boot Manager](screenshots/win8_dualboot.png) |
 
 | All Apps (A–Z Letter Groups) | Semantic Zoom Jump to Letter |
 | :---: | :---: |
-| ![Windows 8 All Apps A-Z](screenshots/win8_allapps.png) | ![Windows 8 Semantic Zoom](screenshots/win8_allapps_zoom.png) |
+| ![MuOS Live Tiles All Apps A-Z](screenshots/win8_allapps.png) | ![MuOS Live Tiles Semantic Zoom](screenshots/win8_allapps_zoom.png) |
 
 | MuBox Games Library | Minecraft Open World Screensaver | Win 98 3D Maze Screensaver |
 | :---: | :---: | :---: |
-| ![Windows 8 MuBox Games](screenshots/win8_games.png) | ![Minecraft Open World](screenshots/win8_minecraft.png) | ![3D Maze Screensaver](screenshots/win8_maze3d.png) |
+| ![MuBox Games](screenshots/win8_games.png) | ![Minecraft Open World](screenshots/win8_minecraft.png) | ![3D Maze Screensaver](screenshots/win8_maze3d.png) |
 
 | 3D Pipes (Win 95) | Matrix Reloaded | Neon Aquarium (Top-Down) | Starfield + Asteroids |
 | :---: | :---: | :---: | :---: |

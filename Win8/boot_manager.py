@@ -53,8 +53,8 @@ class Win8BootManager:
         self.entries = [
             {
                 "id": "win8",
-                "name": "Windows 8",
-                "desc": "Modern UI • Live Tiles, Weather, News, Games & Anbernic Apps",
+                "name": "MuOS Live Tiles",
+                "desc": "Modern UI • Live Tiles, Weather, News, MuBox Games & Anbernic Apps",
                 "icon": "allapps",
                 "accent": (27, 161, 226),
             },
@@ -215,7 +215,7 @@ class Win8BootManager:
 
         # Header
         g.draw_text("Choose an operating system", 48 + ex, 38, g.f_title, (255, 255, 255))
-        g.draw_text("Anbernic RG35XX H  •  Windows 8 Boot Manager", 50 + ex, 76, g.f_small, (195, 228, 255))
+        g.draw_text("Anbernic RG35XX H  •  MuOS Live Tiles Boot Manager", 50 + ex, 76, g.f_small, (195, 228, 255))
 
         # OS Selection Cards
         y = 114
@@ -248,7 +248,7 @@ class Win8BootManager:
         # Bottom Controls & Live Auto-Boot Countdown Bar
         by = SCREEN_H - 76
         if not self.timer_paused and self.timeout_sec > 0:
-            def_name = next((e["name"] for e in self.entries if e["id"] == self.default_id), "Windows 8")
+            def_name = next((e["name"] for e in self.entries if e["id"] == self.default_id), "MuOS Live Tiles")
             sec_left = max(1, int(math.ceil(self.countdown)))
             g.draw_text(f"Starting {def_name} in {sec_left}s...  (Move D-Pad to pause)",
                         48, by, g.f_body, (225, 242, 255))

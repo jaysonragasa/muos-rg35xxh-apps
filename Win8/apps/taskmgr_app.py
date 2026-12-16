@@ -497,7 +497,7 @@ class MetroTaskManagerApp(BaseMetroApp):
         infos = [
             ("IP Address", self._local_ip),
             ("Device",     "Anbernic RG35XX H"),
-            ("OS Shell",   "Windows 8 + muOS"),
+            ("OS Shell",   "MuOS Live Tiles"),
             ("Kernel",     self._kernel_ver),
             ("Uptime",     self._uptime_s),
             ("RAM Free",   f"{max(0, st['ram_tot'] - st['ram_used'])} MB"),

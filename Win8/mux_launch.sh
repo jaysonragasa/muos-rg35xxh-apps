@@ -1,5 +1,5 @@
 #!/bin/sh
-# HELP: Windows 8 Metro — Live Tiles, Open-Meteo Weather, News & App Launcher
+# HELP: MuOS Live Tiles — Live Tiles, Open-Meteo Weather, News, MuBox Games & App Launcher
 # ICON: app
 
 . /opt/muos/script/var/func.sh

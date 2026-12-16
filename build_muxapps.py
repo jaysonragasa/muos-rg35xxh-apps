@@ -29,21 +29,21 @@ EXEC_NAMES = {"mux_launch.sh"}
 # Declarative manifest of all 9 apps -> .muxapp packaging + GitHub Release metadata
 APP_SPECS = [
     {
-        "slug": "windows-8-metro",
-        "title": "Windows 8 Metro",
-        "archive": "Windows_8_Metro.muxapp",
-        "muos_name": "Windows 8",
+        "slug": "muos-live-tiles",
+        "title": "MuOS Live Tiles",
+        "archive": "MuOS_Live_Tiles.muxapp",
+        "muos_name": "MuOS Live Tiles",
         "src_dir": "Win8",
         "screenshot": "win8_start.png",
         "summary": (
-            "Windows 8 Metro shell with animated Live Tiles (`slide_up` & 3D cosine flip), "
-            "drag-and-drop/resizing, Charms Bar, A–Z All Apps directory with Semantic Zoom jump grid, "
-            "Open-Meteo Weather, Live RSS News, Photos, MuBox Games (with Core / Governor / Control "
-            "Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, "
-            "11 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open "
-            "World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and "
-            "Starfield + Asteroids), and the Windows 8 Blue Dual-Boot Selection Manager (Windows 8, "
-            "MustardOS, and Windows 3.1)."
+            "Modern Metro-style Start Screen shell for muOS with animated Live Tiles (`slide_up` & "
+            "3D cosine flip), drag-and-drop/resizing, Charms Bar, A–Z All Apps directory with "
+            "Semantic Zoom jump grid, Open-Meteo Weather, Live RSS News, Photos, MuBox Games "
+            "(with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System "
+            "Monitor, NTOSKRNL 6.2 kernel, 11 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, "
+            "Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, "
+            "Neon Aquarium Top-Down, and Starfield + Asteroids), and the Blue Dual-Boot Selection "
+            "Manager (MuOS Live Tiles, MustardOS, and Windows 3.1)."
         ),
         "extra_note": (
             "> **Dual-Boot Selection:** `boot_manager.py` and the Settings Dual-Boot toggle are "

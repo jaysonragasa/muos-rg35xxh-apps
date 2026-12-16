@@ -62,7 +62,7 @@ class Win8Shell(
             "matrix_theme": "reloaded",
             "aquarium_theme": "biolum",
             "starfield_mode": "normal",
-            "text3d": "Windows 8",
+            "text3d": "MuOS Live Tiles",
             "text3d_style": "Spin",
             "text3d_color": "rainbow",
         }

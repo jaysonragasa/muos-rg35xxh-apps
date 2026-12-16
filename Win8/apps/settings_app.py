@@ -136,7 +136,7 @@ class MetroSettingsApp(BaseMetroApp):
             i = keys.index(cur_v) if cur_v in keys else 0
             cfg[cfg_key] = keys[(i + delta) % len(keys)]
         elif row == 4:
-            cur = cfg.get("text3d", "Windows 8")
+            cur = cfg.get("text3d", "MuOS Live Tiles")
             i = TEXT3D_PRESETS.index(cur) if cur in TEXT3D_PRESETS else 0
             cfg["text3d"] = TEXT3D_PRESETS[(i + delta) % len(TEXT3D_PRESETS)]
         elif row == 5:
@@ -151,14 +151,14 @@ class MetroSettingsApp(BaseMetroApp):
         self.shell.save_state()
 
     def _open_text3d_osk(self):
-        self.osk_buf = (self.shell.ss_cfg.get("text3d", "Windows 8") or "").strip()[:16]
+        self.osk_buf = (self.shell.ss_cfg.get("text3d", "MuOS Live Tiles") or "").strip()[:16]
         self.osk_r = 1
         self.osk_c = 0
         self.mode = "osk"
 
     def _press_osk_key(self, key: str):
         if key == "SAVE":
-            txt = self.osk_buf.strip()[:16] or "Windows 8"
+            txt = self.osk_buf.strip()[:16] or "MuOS Live Tiles"
             self.shell.ss_cfg["text3d"] = txt
             self.shell.save_state()
             self.mode = "main"
@@ -424,7 +424,7 @@ class MetroSettingsApp(BaseMetroApp):
             ("Idle Wait Time",   to_name),
             ("Animation Speed",  sp_name),
             (st_lbl,             st_name),
-            ("3D Text Message",  cfg.get("text3d", "Windows 8")),
+            ("3D Text Message",  cfg.get("text3d", "MuOS Live Tiles")),
             ("3D Text Motion",   cfg.get("text3d_style", "Spin")),
             ("3D Text Color",    tc_name),
         ]
@@ -577,7 +577,7 @@ class MetroSettingsApp(BaseMetroApp):
 
         bm_on = self.shell.is_boot_manager_enabled()
         g.fill_rect(254, 404, 362, 34, (0, 148, 88) if bm_on else (68, 76, 94), 230)
-        g.draw_text(f"Windows 8 Dual-Boot Menu on Startup: {'ON' if bm_on else 'OFF'}",
+        g.draw_text(f"MuOS Live Tiles Dual-Boot Menu on Startup: {'ON' if bm_on else 'OFF'}",
                     435, 421, g.f_sbold, (255, 255, 255), align="center_both")
         self.hits.append((254, 404, 616, 438, "toggle_boot", None))
 

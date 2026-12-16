@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Install (or --uninstall) the safe, reversible Windows 8 Dual-Boot Manager hook
+Install (or --uninstall) the safe, reversible MuOS Live Tiles Dual-Boot Manager hook
 into /opt/muos/script/mux/frontend.sh on Anbernic RG35XX H (muOS).
 
 Safety guarantees:
   1. Preserves an untouched backup at /opt/muos/script/mux/frontend.sh.bak
   2. Syntax-validates the patched script with `sh -n` BEFORE replacing frontend.sh
-  3. Controlled by /mnt/mmc/MUOS/application/Windows 8/boot_manager.enabled
+  3. Controlled by /mnt/mmc/MUOS/application/MuOS Live Tiles/boot_manager.enabled
      (deleting that file on SD card or toggling OFF in Settings disables dual-boot)
   4. Any error in boot_manager.py falls through safely to stock muOS launcher
 """
@@ -21,10 +21,10 @@ PASS = os.environ.get("ANBERNIC_PASS", "root")
 
 FRONTEND = "/opt/muos/script/mux/frontend.sh"
 BACKUP   = "/opt/muos/script/mux/frontend.sh.bak"
-FLAG     = "/mnt/mmc/MUOS/application/Windows 8/boot_manager.enabled"
+FLAG     = "/mnt/mmc/MUOS/application/MuOS Live Tiles/boot_manager.enabled"
 
 BOOT_HOOK = """# WIN8_DUALBOOT_START
-WIN8_DIR="/mnt/mmc/MUOS/application/Windows 8"
+WIN8_DIR="/mnt/mmc/MUOS/application/MuOS Live Tiles"
 if [ $SKIP -eq 0 ] && [ -f "$WIN8_DIR/boot_manager.enabled" ] && [ -f "$WIN8_DIR/boot_manager.py" ]; then
 \trm -f /tmp/boot_choice /tmp/win8_next_act /tmp/win8_from_boot
 \tSETUP_SDL_ENVIRONMENT
@@ -57,9 +57,9 @@ fi
 LAUNCHER_TARGET = '\t\t\t"launcher")\n'
 LAUNCHER_REPLACEMENT = """\t\t\t"launcher")
 \t\t\t\t# WIN8_RETURN_START
-\t\t\t\tif [ -f /tmp/win8_return_on_launcher ] && [ -f "/mnt/mmc/MUOS/application/Windows 8/mux_launch.sh" ]; then
+\t\t\t\tif [ -f /tmp/win8_return_on_launcher ] && [ -f "/mnt/mmc/MUOS/application/MuOS Live Tiles/mux_launch.sh" ]; then
 \t\t\t\t\trm -f /tmp/win8_return_on_launcher
-\t\t\t\t\tprintf '%s\\n' "/mnt/mmc/MUOS/application/Windows 8" >"$APP_GO"
+\t\t\t\t\tprintf '%s\\n' "/mnt/mmc/MUOS/application/MuOS Live Tiles" >"$APP_GO"
 \t\t\t\t\techo app >"$ACT_GO"
 \t\t\t\t\tcontinue
 \t\t\t\tfi

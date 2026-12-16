@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Deploy Windows 8 Metro (Modular SOLID Packages: apps/, screensavers/, NTKernel,
-Live Tiles, Open-Meteo Weather, Live News & Anbernic App Launcher)
-to Anbernic muOS Applications: /mnt/mmc/MUOS/application/Windows 8/.
+Deploy MuOS Live Tiles (Modular SOLID Packages: apps/, screensavers/, NTKernel,
+Live Tiles, Open-Meteo Weather, Live News, MuBox Games & Anbernic App Launcher)
+to Anbernic muOS Applications: /mnt/mmc/MUOS/application/MuOS Live Tiles/.
 """
 
 import glob
@@ -15,7 +15,8 @@ USER = os.environ.get("ANBERNIC_USER", "root")
 PASS = os.environ.get("ANBERNIC_PASS", "root")
 
 LOCAL_DIR = os.path.dirname(os.path.abspath(__file__))
-REMOTE_APP_DIR = "/mnt/mmc/MUOS/application/Windows 8"
+REMOTE_APP_DIR = "/mnt/mmc/MUOS/application/MuOS Live Tiles"
+OLD_APP_DIR = "/mnt/mmc/MUOS/application/Windows 8"
 
 TOP_FILES = [
     "feeds.py",
@@ -62,6 +63,11 @@ def main():
     rm_legacy = " ".join(f'"{REMOTE_APP_DIR}/{f}"' for f in LEGACY_FILES)
     _, m_out, _ = ssh.exec_command(
         f'mkdir -p "{REMOTE_APP_DIR}" {mkdir_cmds}; '
+        f'if [ -d "{OLD_APP_DIR}" ]; then '
+        f'  [ -f "{OLD_APP_DIR}/win8_state.json" ] && [ ! -f "{REMOTE_APP_DIR}/win8_state.json" ] && cp -p "{OLD_APP_DIR}/win8_state.json" "{REMOTE_APP_DIR}/win8_state.json"; '
+        f'  [ -f "{OLD_APP_DIR}/boot_manager.enabled" ] && [ ! -f "{REMOTE_APP_DIR}/boot_manager.enabled" ] && cp -p "{OLD_APP_DIR}/boot_manager.enabled" "{REMOTE_APP_DIR}/boot_manager.enabled"; '
+        f'  rm -rf "{OLD_APP_DIR}"; '
+        f'fi; '
         f'rm -f {rm_legacy}; '
         f'rm -rf "{REMOTE_APP_DIR}/__pycache__" "{REMOTE_APP_DIR}/shell/__pycache__" "{REMOTE_APP_DIR}/apps/__pycache__" "{REMOTE_APP_DIR}/screensavers/__pycache__"'
     )
@@ -89,7 +95,7 @@ def main():
         print("STDERR:", e)
 
     ssh.close()
-    print("Deployment complete! Launch 'Windows 8' from muOS Applications menu.")
+    print("Deployment complete! Launch 'MuOS Live Tiles' from muOS Applications menu.")
 
 
 if __name__ == "__main__":

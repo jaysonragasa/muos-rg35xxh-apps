@@ -64,16 +64,16 @@ NEWS_FEEDS = [
 FALLBACK_NEWS = [
     {
         "category": "Top Stories",
-        "title": "Welcome to Windows 8 Live News",
+        "title": "Welcome to MuOS Live Tiles News",
         "summary": "Connect to Wi-Fi and press Refresh to pull live breaking headlines from BBC World, Tech, Science, and Gaming feeds.",
-        "source": "Win8 News",
+        "source": "Live Tiles News",
         "pub": "Live",
     },
     {
         "category": "Tech",
         "title": "Open-Meteo Weather & Live Tiles Active",
         "summary": "Your Start Screen tiles flip and slide automatically with live weather forecasts, headlines, system stats, and photos.",
-        "source": "Win8 Metro",
+        "source": "MuOS Live Tiles",
         "pub": "Today",
     },
     {
@@ -359,7 +359,7 @@ APP_TILE_COLORS = [
 
 
 def discover_anbernic_apps(base_dir: str = MUOS_APP_DIR) -> list[dict]:
-    """Scan /mnt/mmc/MUOS/application/ for all installed muOS apps (excluding Windows 8 itself)."""
+    """Scan /mnt/mmc/MUOS/application/ for all installed muOS apps (excluding MuOS Live Tiles itself)."""
     apps = []
     if not os.path.isdir(base_dir):
         return apps
@@ -369,7 +369,7 @@ def discover_anbernic_apps(base_dir: str = MUOS_APP_DIR) -> list[dict]:
         return apps
 
     for idx, name in enumerate(names):
-        if name.lower() in ("windows 8", "win8", "__pycache__"):
+        if name.lower() in ("windows 8", "win8", "muos live tiles", "__pycache__"):
             continue
         folder = os.path.join(base_dir, name)
         launcher = os.path.join(folder, "mux_launch.sh")

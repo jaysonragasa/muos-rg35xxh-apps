@@ -307,7 +307,7 @@ class ShellInputMixin:
                             self.running = False
                         else:
                             self.exit_confirm_until = now + 2.2
-                            self.show_toast("Press B again to Exit Windows 8 (or F+START)", 2.2)
+                            self.show_toast("Press B again to Exit MuOS Live Tiles (or F+START)", 2.2)
                 elif btn in (BTN_A, BTN_L3):
                     if self.drag_arm is not None or self.drag_idx != -1:
                         self._on_mouse_up(1, int(self.mx), int(self.my))

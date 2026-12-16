@@ -44,7 +44,7 @@ STARFIELD_MODES = [
 ]
 
 TEXT3D_PRESETS = [
-    "Windows 8",
+    "MuOS Live Tiles",
     "Anbernic",
     "RG35XX H",
     "MustardOS",

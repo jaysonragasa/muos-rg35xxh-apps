@@ -232,7 +232,7 @@ class MetroGFX:
         ttf.TTF_Init()
         img.IMG_Init(1 | 2 | 8)
         self.win = sdl.SDL_CreateWindow(
-            b"Windows 8 Metro", 0x1FFF0000, 0x1FFF0000, SCREEN_W, SCREEN_H, 0x00000004
+            b"MuOS Live Tiles", 0x1FFF0000, 0x1FFF0000, SCREEN_W, SCREEN_H, 0x00000004
         )
         self.rend = sdl.SDL_CreateRenderer(self.win, -1, 0x00000002 | 0x00000004)
         sdl.SDL_SetRenderDrawBlendMode(self.rend, 1)

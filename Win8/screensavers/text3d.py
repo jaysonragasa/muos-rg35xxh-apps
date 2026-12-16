@@ -73,7 +73,7 @@ class Text3DSaver(BaseScreenSaver):
     def __init__(self, gfx=None, cfg=None):
         super().__init__(gfx, cfg)
         c = cfg or {}
-        self.text = (c.get("text3d") or "Windows 8").strip()[:16]
+        self.text = (c.get("text3d") or "MuOS Live Tiles").strip()[:16]
         self.style = c.get("text3d_style", "Spin")
         self.color_mode = c.get("text3d_color", "rainbow")
         self.t = 0.0
