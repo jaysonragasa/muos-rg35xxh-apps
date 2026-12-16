@@ -55,7 +55,7 @@ class TileManagerMixin:
             self._make_tile("weather",  "Weather",  "wide",   (27, 161, 226), "weather", True,  "slide_up", "Open-Meteo", 0, "Essentials"),
             self._make_tile("news",     "News",     "wide",   (162, 0, 37),   "news",    True,  "slide_up", "Live RSS",   1, "Essentials"),
             self._make_tile("photos",   "Photos",   "wide",   (0, 171, 169),  "photos",  True,  "slide_up", "Gallery",    2, "Essentials"),
-            self._make_tile("games",    "Games",    "medium", (16, 124, 16),  "games",   True,  "flip_v",   "ROM Library",3, "Essentials"),
+            self._make_tile("games",    "MuBox Games", "medium", (16, 124, 16),  "games",   True,  "flip_v",   "ROM Library",3, "Essentials"),
             self._make_tile("clock",    "Clock",    "medium", (106, 0, 255),  "clock",   True,  "flip_v",   "World Time", 4, "Essentials"),
             self._make_tile("monitor",  "System",   "medium", (0, 80, 239),   "monitor", True,  "flip_v",   "RG35XX H",   5, "Essentials"),
             self._make_tile("taskmgr",  "Task Mgr", "medium", (43, 87, 151),  "taskmgr", True,  "flip_v",   "Processes",  6, "Essentials"),
@@ -108,17 +108,19 @@ class TileManagerMixin:
                         td.get("subtitle", ""), idx, td.get("group", ""),
                     ))
                 self.tiles = loaded
-                # Auto-upgrade old muos_action::explore tile to native built-in Games app!
+                # Auto-upgrade old muos_action::explore / Games / Xbox Games tile to MuBox Games!
                 for t in self.tiles:
                     if t["app_id"] == "muos_action::explore":
                         t["app_id"] = "games"
                         t["live"] = True
                         t["subtitle"] = "ROM Library"
+                    if t["app_id"] == "games" and t.get("name") in ("Games", "Xbox Games", "XBOX Games"):
+                        t["name"] = "MuBox Games"
                 if not s.get("has_muos_tiles"):
                     ids = {t["app_id"] for t in self.tiles}
                     if "games" not in ids:
                         self.tiles.insert(3, self._make_tile(
-                            "games", "Games", "medium", (16, 124, 16), "games",
+                            "games", "MuBox Games", "medium", (16, 124, 16), "games",
                             True, "flip_v", "ROM Library", 3, "Essentials",
                         ))
                     if "muos_action::config" not in ids:

@@ -22,6 +22,10 @@ dist/
 *.part
 *.tmp
 
+# Local-only apps (kept on local disk, excluded from GitHub)
+RomDownloader/
+screenshots/rom_downloader*.png
+
 # OS / Editor clutter
 .DS_Store
 Thumbs.db

@@ -148,6 +148,7 @@ sdl.SDL_UpdateTexture.argtypes = [
     ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int
 ]
 sdl.SDL_SetTextureBlendMode.argtypes = [ctypes.c_void_p, ctypes.c_int]
+sdl.SDL_SetTextureColorMod.argtypes = [ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8]
 sdl.SDL_SetTextureAlphaMod.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
 sdl.SDL_DestroyTexture.argtypes = [ctypes.c_void_p]
 sdl.SDL_FreeSurface.argtypes = [ctypes.c_void_p]
@@ -692,7 +693,7 @@ class MetroGFX:
             self.fill_rect(cx - r, cy - int(r * 0.7), int(r * 0.8), int(r * 0.35), w, alpha)
             self.draw_rect(cx - r, cy - int(r * 0.45), r * 2, int(r * 1.25), w, alpha, thick=2)
         elif kind == "games":
-            # Crisp Xbox/Metro Gamepad icon
+            # Crisp MuBox/Metro Gamepad icon
             self.draw_rect(cx - r, cy - int(r * 0.55), r * 2, int(r * 1.1), w, alpha, thick=2)
             # D-pad on left
             self.fill_rect(cx - int(r * 0.72), cy - 2, int(r * 0.48), 4, w, alpha)

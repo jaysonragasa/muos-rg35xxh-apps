@@ -596,7 +596,7 @@ class MetroTaskManagerApp(BaseMetroApp):
 
 
 # ---------------------------------------------------------------------------
-# 10. WINDOWS 8 XBOX GAMES APP (Native ROM Browser + Direct muOS launch.sh!)
+# 10. WINDOWS 8 MUBOX GAMES APP (Native ROM Browser + Direct muOS launch.sh!)
 # ---------------------------------------------------------------------------
 ROM_SKIP_EXTS = {
     ".cfg", ".srm", ".sav", ".state", ".txt", ".nfo", ".xml", ".db",

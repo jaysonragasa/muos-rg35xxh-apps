@@ -94,14 +94,14 @@ class ShellRendererMixin:
                 g.draw_text("Clock", x + 8, y + h - 18, g.f_sbold, (255, 255, 255), alpha=alpha)
             return
 
-        # ---- LIVE XBOX GAMES TILE ----
+        # ---- LIVE MUBOX GAMES TILE ----
         if aid == "games":
             st = self.sys_stats
             if face == 0:
                 g.draw_metro_icon("games", x + w // 2, y + h // 2 - 10, 38 if min(w, h) >= 90 else 28, self.anim_t, alpha)
-                g.draw_text("Games", x + 10, y + h - 20, g.f_sbold, (255, 255, 255), alpha=alpha)
+                g.draw_text("MuBox Games", x + 10, y + h - 20, g.f_sbold, (255, 255, 255), alpha=alpha)
             else:
-                g.draw_text("XBOX GAMES", x + 10, y + 10, g.f_micro, (195, 245, 205), alpha=alpha)
+                g.draw_text("MUBOX GAMES", x + 10, y + 10, g.f_micro, (195, 245, 205), alpha=alpha)
                 gc = st.get("games_count")
                 sc = st.get("systems_count")
                 if gc:
@@ -300,7 +300,7 @@ class ShellRendererMixin:
         self.charms_hits = []
         items = [
             ("start",    "Start",    "allapps"),
-            ("games",    "Games",    "games"),
+            ("games",    "MuBox",    "games"),
             ("muos",     "muOS",     "muos"),
             ("muos_cfg", "muOS Cfg", "settings"),
             ("reboot",   "Reboot",   "reboot"),

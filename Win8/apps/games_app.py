@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Windows 8 Xbox Games Library (Native muOS ROM Launching + Core/Governor/Control/Tag Options)."""
+"""Windows 8 MuBox Games Library (Native muOS ROM Launching + Core/Governor/Control/Tag Options)."""
 
 import json
 import os
@@ -115,7 +115,7 @@ def _find_boxart(catalogue: str, stem: str) -> str:
 class MetroGamesApp(BaseMetroApp):
     app_id = "games"
 
-    """Native Windows 8 Xbox-style ROM Library with muOS Core/Governor/Control/Tag Options
+    """Native Windows 8 MuBox ROM Library with muOS Core/Governor/Control/Tag Options
     and direct launch.sh play-and-return!"""
 
     def __init__(self, shell):
@@ -512,7 +512,7 @@ class MetroGamesApp(BaseMetroApp):
     def render(self, g, anim_t: float):
         self.hits = []
         g.fill_vgrad(0, 0, SCREEN_W, SCREEN_H, (10, 58, 22), (16, 98, 36), steps=16)
-        draw_metro_header(g, "Xbox Games", (16, 124, 16), self.hits,
+        draw_metro_header(g, "MuBox Games", (16, 124, 16), self.hits,
                            right_btns=[("options", "Options [X]"), ("rescan", "Rescan")])
 
         if not self.systems:

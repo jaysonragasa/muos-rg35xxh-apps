@@ -7,7 +7,7 @@ A collection of native Python / SDL2 / OpenGL ES2 applications built for the **A
 ## Applications & Screenshots
 
 ### 1. Windows 8 Metro (`Win8/`)
-Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, Xbox Games (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, 7 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock), and the **Windows 8 Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **Windows 8**, **MustardOS (muOS)**, or **Windows 3.1** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
+Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, **MuBox Games** (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, **11 screensavers** (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and Starfield + Asteroids), and the **Windows 8 Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **Windows 8**, **MustardOS (muOS)**, or **Windows 3.1** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
 
 > **Dual-Boot Selection Note:** `Windows_8_Metro.muxapp` bundles `boot_manager.py` and the in-app Dual-Boot toggle in Settings. On a fresh muOS installation, run `python Win8/install_dualboot.py` once from your PC to safely hook `/opt/muos/script/mux/frontend.sh` (automatically preserves an untouched `/opt/muos/script/mux/frontend.sh.bak`, validates syntax with `sh -n`, and can be toggled OFF in Settings or completely removed anytime with `python Win8/install_dualboot.py --uninstall`).
 
@@ -19,9 +19,13 @@ Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & ti
 | :---: | :---: |
 | ![Windows 8 All Apps A-Z](screenshots/win8_allapps.png) | ![Windows 8 Semantic Zoom](screenshots/win8_allapps_zoom.png) |
 
-| Xbox Games Library | Minecraft Open World Screensaver | Win 98 3D Maze Screensaver |
+| MuBox Games Library | Minecraft Open World Screensaver | Win 98 3D Maze Screensaver |
 | :---: | :---: | :---: |
-| ![Windows 8 Xbox Games](screenshots/win8_games.png) | ![Minecraft Open World](screenshots/win8_minecraft.png) | ![3D Maze Screensaver](screenshots/win8_maze3d.png) |
+| ![Windows 8 MuBox Games](screenshots/win8_games.png) | ![Minecraft Open World](screenshots/win8_minecraft.png) | ![3D Maze Screensaver](screenshots/win8_maze3d.png) |
+
+| 3D Pipes (Win 95) | Matrix Reloaded | Neon Aquarium (Top-Down) | Starfield + Asteroids |
+| :---: | :---: | :---: | :---: |
+| ![3D Pipes Win 95](screenshots/win8_pipes3d.png) | ![Matrix Reloaded](screenshots/win8_matrix.png) | ![Neon Aquarium Top-Down](screenshots/win8_neon_aquarium.png) | ![Starfield + Asteroids](screenshots/win8_starfield.png) |
 
 ---
 
@@ -68,42 +72,35 @@ Windows 8-style Libretro Thumbnails boxart downloader and non-destructive muOS `
 
 ---
 
-### 7. ROM Downloader (`RomDownloader/`)
-Pluggable provider ROM downloader (`Internet Archive`, `Homebrew Hub`, and user-extensible `Custom HTTP Sites`) with live search OSK and automatic/on-demand `.zip` / `.7z` / `.rar` extraction straight into muOS ROM folders.
-
-![ROM Downloader](screenshots/rom_downloader.png)
-
----
-
-### 8. WiFi Manager (`WiFiManager/`)
+### 7. WiFi Manager (`WiFiManager/`)
 Standalone native SDL2 Wi-Fi scanner, saved profile manager, signal strength indicator, and built-in password on-screen keyboard.
 
 ![WiFi Manager](screenshots/wifi_manager.png)
 
 ---
 
-### 9. Modern Web Browser (`ModernWebBrowser/`)
+### 8. Modern Web Browser (`ModernWebBrowser/`)
 GTK3 + WebKit2 HTML5 browser with Linux evdev gamepad cursor/scroll control and built-in virtual keyboard.
 
 ![Modern Web Browser](screenshots/modern_web_browser.png)
 
 ---
 
-### 10. Bluetooth Audio Receiver (`BluetoothAudioReceiver/`)
+### 9. Bluetooth Audio Receiver (`BluetoothAudioReceiver/`)
 Turns your Anbernic RG35XX H into a wireless **Bluetooth A2DP Speaker** for Spotify, YouTube, or any phone audio via the onboard RTL8821CS chip, BlueZ 5.72, and PipeWire. Features Just-Works auto-pairing, live AVRCP track metadata & Play/Pause/Next/Prev remote controls, automatic full-gain Bluetooth input unlock + **Software Amp Boost (`1.0x–3.2x`, `L2`/`R2`)**, 4 real-time PipeWire FFT visualizers (**Spotify EQ**, **Winamp LED**, **Oscilloscope**, **Neon Mirror**), persistent paired devices, background playback toggle, and reliable **Pocket Mode** (`START`).
 
 ![Bluetooth Audio Receiver](screenshots/bluetooth_audio_receiver.png)
 
 ---
 
-### 11. Vice Blocks 3D / GTA 3D (`GTA3D/`)
+### 10. Vice Blocks 3D / GTA 3D (`GTA3D/`)
 Hardware-accelerated OpenGL ES 2.0 low-poly 3D open-world GTA action game: explore a 6×6 block Vice City with parks, neon rooftops, and an ocean boardwalk; walk, sprint, jump, punch combo, and shoot (`Fists`, `9mm Pistol`, `Uzi SMG`, `Shotgun`); hijack & drive 3D cars with arcade drift physics; outrun smart civilians, lane-following traffic, and 5-Star Police cruisers with a live rotating radar minimap and procedural SFX.
 
 ![Vice Blocks 3D (GTA 3D)](screenshots/gta3d.png)
 
 ---
 
-### 12. Counter-Strike 3D / CS 3D (`CS3D/`)
+### 11. Counter-Strike 3D / CS 3D (`CS3D/`)
 Zero-flicker Mali-G31 OpenGL ES 2.0 5v5 tactical first-person shooter on a Dust2-inspired 3D arena (`de_dustblocks`: Bombsites A & B, Mid Double Doors, Long A, B Tunnels). Includes smart BFS-waypoint CT/T bots, **Buy Menu** (`AK-47`, `M4A4`, `AWP` with `L2` sniper scope, `MP9`, `Nova`, `HE Grenade`, `Armor`, `Defuse Kit`), depth-cleared 3D weapon viewmodels, headshots with golden hitmarker & *"dink"* SFX, C4 plant/defuse, spectator bot takeover, rotating radar, killfeed, and live 5v5 K/D scoreboard.
 
 ![Counter-Strike 3D (CS 3D)](screenshots/cs3d.png)
@@ -113,11 +110,11 @@ Zero-flicker Mali-G31 OpenGL ES 2.0 5v5 tactical first-person shooter on a Dust2
 ## Deploying to Your Anbernic
 
 ### Option 1: Install `.muxapp` Packages via muOS Archive Manager (Recommended)
-1. Download any individual `.muxapp` package (or all 12 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
+1. Download any individual `.muxapp` package (or all 11 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
 2. Copy the `.muxapp` file(s) to `/mnt/mmc/ARCHIVE/` on your SD card (via SD card reader or SFTP).
 3. On your Anbernic, open **Applications → Archive Manager** and select each `.muxapp` to install directly into `/mnt/mmc/MUOS/application/`.
 
-To build all 12 `.muxapp` packages locally from source:
+To build all 11 `.muxapp` packages locally from source:
 ```powershell
 python build_muxapps.py
 ```
@@ -133,4 +130,4 @@ python Win8/deploy.py
 
 ## Architecture & Standards
 
-All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `core/`, `providers/`, `ui/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).
+All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).

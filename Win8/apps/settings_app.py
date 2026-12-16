@@ -7,8 +7,9 @@ import time
 from apps.base import BaseMetroApp, MetroAppRegistry, draw_metro_header
 from metro_gfx import SCREEN_W, SCREEN_H, WIN8_THEMES
 from screensavers import (
-    SCREENSAVER_LIST, MAZE_STYLES, TEXT3D_PRESETS, TEXT3D_STYLES, TEXT3D_COLORS,
-    TIMEOUT_OPTIONS, SPEED_OPTIONS,
+    SCREENSAVER_LIST, MAZE_STYLES, PIPES_STYLES, MATRIX_THEMES,
+    AQUARIUM_THEMES, STARFIELD_MODES, TEXT3D_PRESETS, TEXT3D_STYLES,
+    TEXT3D_COLORS, TIMEOUT_OPTIONS, SPEED_OPTIONS,
 )
 
 BG_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif")
@@ -122,9 +123,18 @@ class MetroSettingsApp(BaseMetroApp):
             i = min(range(len(vals)), key=lambda idx: abs(vals[idx] - cur))
             cfg["speed"] = vals[(i + delta) % len(vals)]
         elif row == 3:
-            keys = [k for k, _ in MAZE_STYLES]
-            i = keys.index(cfg.get("maze_style", "brick_swirl")) if cfg.get("maze_style") in keys else 0
-            cfg["maze_style"] = keys[(i + delta) % len(keys)]
+            k = cfg.get("kind", "maze3d")
+            opt_map = {
+                "pipes3d":       ("pipes_style",    PIPES_STYLES,    "classic"),
+                "matrix":        ("matrix_theme",   MATRIX_THEMES,   "reloaded"),
+                "neon_aquarium": ("aquarium_theme", AQUARIUM_THEMES, "biolum"),
+                "starfield":     ("starfield_mode", STARFIELD_MODES, "normal"),
+            }
+            cfg_key, opts, dflt = opt_map.get(k, ("maze_style", MAZE_STYLES, "brick_swirl"))
+            keys = [x for x, _ in opts]
+            cur_v = cfg.get(cfg_key, dflt)
+            i = keys.index(cur_v) if cur_v in keys else 0
+            cfg[cfg_key] = keys[(i + delta) % len(keys)]
         elif row == 4:
             cur = cfg.get("text3d", "Windows 8")
             i = TEXT3D_PRESETS.index(cur) if cur in TEXT3D_PRESETS else 0
@@ -396,14 +406,24 @@ class MetroSettingsApp(BaseMetroApp):
         to_name = dict(TIMEOUT_OPTIONS).get(cfg.get("timeout", 120), "2 minutes")
         cur_spd = float(cfg.get("speed", 1.0))
         sp_name = min(SPEED_OPTIONS, key=lambda x: abs(x[0] - cur_spd))[1]
-        mz_name = dict(MAZE_STYLES).get(cfg.get("maze_style", "brick_swirl"), "Brick + Psychedelic Swirl")
+        k = cfg.get("kind", "maze3d")
+        style_meta = {
+            "pipes3d":       ("3D Pipes Style",     "pipes_style",    PIPES_STYLES,    "classic"),
+            "matrix":        ("Matrix Color Theme", "matrix_theme",   MATRIX_THEMES,   "reloaded"),
+            "neon_aquarium": ("Aquarium Theme",     "aquarium_theme", AQUARIUM_THEMES, "biolum"),
+            "starfield":     ("Starfield Mode",     "starfield_mode", STARFIELD_MODES, "normal"),
+        }
+        st_lbl, st_key, st_opts, st_dflt = style_meta.get(
+            k, ("3D Maze Walls", "maze_style", MAZE_STYLES, "brick_swirl")
+        )
+        st_name = dict(st_opts).get(cfg.get(st_key, st_dflt), st_opts[0][1])
         tc_name = dict(TEXT3D_COLORS).get(cfg.get("text3d_color", "rainbow"), "Rainbow Cycle")
 
         rows = [
             ("Screen Saver",     ss_name),
             ("Idle Wait Time",   to_name),
             ("Animation Speed",  sp_name),
-            ("3D Maze Walls",    mz_name),
+            (st_lbl,             st_name),
             ("3D Text Message",  cfg.get("text3d", "Windows 8")),
             ("3D Text Motion",   cfg.get("text3d_style", "Spin")),
             ("3D Text Color",    tc_name),
@@ -594,7 +614,7 @@ class MetroAllApps(BaseMetroApp):
         all_items = [
             {"id": "calc",                  "name": "Calculator",           "color": (0, 138, 0),    "icon": "calc",     "builtin": True},
             {"id": "clock",                 "name": "Clock & Stopwatch",    "color": (106, 0, 255),  "icon": "clock",    "builtin": True},
-            {"id": "games",                 "name": "Games (ROM Library)",  "color": (16, 124, 16),  "icon": "games",    "builtin": True},
+            {"id": "games",                 "name": "MuBox Games",          "color": (16, 124, 16),  "icon": "games",    "builtin": True},
             {"id": "muos_action::config",   "name": "muOS Settings",        "color": (0, 114, 198),  "icon": "muos",     "builtin": True},
             {"id": "muos_action::launcher", "name": "MustardOS Main Menu",  "color": (196, 134, 12), "icon": "muos",     "builtin": True},
             {"id": "news",                  "name": "News (Live RSS)",      "color": (162, 0, 37),   "icon": "news",     "builtin": True},

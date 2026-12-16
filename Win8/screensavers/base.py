@@ -19,6 +19,30 @@ MAZE_STYLES = [
     ("classic",     "Classic Red Brick"),
 ]
 
+PIPES_STYLES = [
+    ("classic",  "Classic Win 95 Metallic"),
+    ("candy",    "Candy Cane & Neon"),
+    ("chrome",   "Chrome & Gold"),
+]
+
+MATRIX_THEMES = [
+    ("reloaded", "Reloaded Emerald"),
+    ("zion",     "Zion Cyber Cyan"),
+    ("agent",    "Sentinel Gold"),
+]
+
+AQUARIUM_THEMES = [
+    ("biolum",   "Bioluminescent Reef"),
+    ("koi",      "Neon Koi Pond"),
+    ("cyber",    "Cyberpunk Abyss"),
+]
+
+STARFIELD_MODES = [
+    ("normal",   "Balanced Asteroids"),
+    ("dense",    "Heavy Asteroid Belt"),
+    ("warp",     "Hyper Warp + Meteors"),
+]
+
 TEXT3D_PRESETS = [
     "Windows 8",
     "Anbernic",

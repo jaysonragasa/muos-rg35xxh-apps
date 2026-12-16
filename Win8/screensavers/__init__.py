@@ -5,6 +5,10 @@ from screensavers.base import (
     BaseScreenSaver,
     ScreenSaverRegistry,
     MAZE_STYLES,
+    PIPES_STYLES,
+    MATRIX_THEMES,
+    AQUARIUM_THEMES,
+    STARFIELD_MODES,
     TEXT3D_PRESETS,
     TEXT3D_STYLES,
     TEXT3D_COLORS,
@@ -12,7 +16,18 @@ from screensavers.base import (
     SPEED_OPTIONS,
 )
 # Importing modules triggers @ScreenSaverRegistry.register cleanly
-from screensavers import bubbles, mystify, ribbons, maze3d, text3d, minecraft  # noqa: F401
+from screensavers import (  # noqa: F401
+    bubbles,
+    mystify,
+    ribbons,
+    maze3d,
+    text3d,
+    minecraft,
+    pipes3d,
+    matrix,
+    neon_aquarium,
+    starfield,
+)
 from screensavers.host import ScreenSaverHost
 
 SCREENSAVER_LIST = ScreenSaverRegistry.list_options()
@@ -23,6 +38,10 @@ __all__ = [
     "ScreenSaverHost",
     "SCREENSAVER_LIST",
     "MAZE_STYLES",
+    "PIPES_STYLES",
+    "MATRIX_THEMES",
+    "AQUARIUM_THEMES",
+    "STARFIELD_MODES",
     "TEXT3D_PRESETS",
     "TEXT3D_STYLES",
     "TEXT3D_COLORS",

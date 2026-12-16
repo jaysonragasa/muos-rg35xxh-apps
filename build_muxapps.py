@@ -38,10 +38,11 @@ APP_SPECS = [
         "summary": (
             "Windows 8 Metro shell with animated Live Tiles (`slide_up` & 3D cosine flip), "
             "drag-and-drop/resizing, Charms Bar, A–Z All Apps directory with Semantic Zoom jump grid, "
-            "Open-Meteo Weather, Live RSS News, Photos, Xbox Games (with Core / Governor / Control "
+            "Open-Meteo Weather, Live RSS News, Photos, MuBox Games (with Core / Governor / Control "
             "Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, "
-            "7 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open "
-            "World & Skyblock), and the Windows 8 Blue Dual-Boot Selection Manager (Windows 8, "
+            "11 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open "
+            "World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and "
+            "Starfield + Asteroids), and the Windows 8 Blue Dual-Boot Selection Manager (Windows 8, "
             "MustardOS, and Windows 3.1)."
         ),
         "extra_note": (
@@ -142,23 +143,6 @@ APP_SPECS = [
         "pkg_dirs": [],
         "extra": [(os.path.join("Win8", "metro_gfx.py"), "metro_gfx.py")],
         "exec_files": {"mux_launch.sh", "boxart_scraper.py"},
-    },
-    {
-        "slug": "rom-downloader",
-        "title": "ROM Downloader",
-        "archive": "ROM_Downloader.muxapp",
-        "muos_name": "ROM Downloader",
-        "src_dir": "RomDownloader",
-        "screenshot": "rom_downloader.png",
-        "summary": (
-            "Pluggable provider ROM downloader (`Internet Archive`, `Homebrew Hub`, and "
-            "user-extensible `Custom HTTP Sites`) with live search OSK and automatic/on-demand "
-            "`.zip` / `.7z` / `.rar` extraction straight into muOS ROM folders."
-        ),
-        "files": ["rom_downloader.py", "mux_launch.sh"],
-        "pkg_dirs": ["core", "providers", "ui"],
-        "extra": [(os.path.join("Win8", "metro_gfx.py"), "metro_gfx.py")],
-        "exec_files": {"mux_launch.sh", "rom_downloader.py"},
     },
     {
         "slug": "wifi-manager",
