@@ -63,18 +63,22 @@ def render_main_view(gfx, state: dict, bt: dict, media: dict, vis,
     gfx.fill_rect(0, 43, SCREEN_W, 1, C_BORDER)
 
     # Bluetooth Icon Badge + Title
+    stream_on = bool(state.get("audio_stream", True))
     gfx.rounded_box(12, 8, 28, 28, 7, C_BT_DEEP, 255)
     gfx.draw_bt_symbol(26, 22, 14, (255, 255, 255))
-    gfx.draw_text("Bluetooth Speaker", 48, 12, gfx.f_h1, C_TEXT)
+    hdr_title = "Bluetooth Speaker" if stream_on else "Media Controller"
+    gfx.draw_text(hdr_title, 48, 12, gfx.f_h1, C_TEXT)
 
     # Live Status Pill
     phase = bt["phase"]
     is_conn = bool(bt["connected_mac"])
-    is_playing = live_audio or media["status"] == "playing" or media["transport_state"] == "active"
+    is_playing = (live_audio and stream_on) or media["status"] == "playing" or (stream_on and media["transport_state"] == "active")
     if phase == "error":
         pill_col, pill_txt = C_RED, "ERROR"
     elif phase == "starting":
         pill_col, pill_txt = C_AMBER, "STARTING"
+    elif is_conn and not stream_on:
+        pill_col, pill_txt = C_AMBER, "REMOTE ONLY"
     elif is_conn and is_playing:
         pill_col, pill_txt = C_SPOTIFY, "STREAMING"
     elif is_conn:
@@ -89,7 +93,7 @@ def render_main_view(gfx, state: dict, bt: dict, media: dict, vis,
     gfx.rounded_rect(226, 12, pw, 20, 9, pill_col, 220)
     gfx.draw_text(pill_txt, 226 + pw // 2, 22, gfx.f_micro, pill_col, align="center_both")
 
-    # Right telemetry: Codec + Volume + Battery
+    # Right telemetry: Codec + Amp + Volume + Battery
     rx = SCREEN_W - 14
     batt = state["battery"]
     if batt >= 0:
@@ -98,25 +102,43 @@ def render_main_view(gfx, state: dict, bt: dict, media: dict, vis,
         gfx.draw_text(btxt, rx, 14, gfx.f_micro, bcol, align="right")
         rx -= gfx.measure_text(btxt, gfx.f_micro)[0] + 14
 
-    vtxt = "MUTE" if state["muted"] else f"VOL {state['volume']}%"
-    vcol = C_RED if state["muted"] else (C_AMBER if state["volume"] > 100 else C_TEXT)
-    gfx.draw_text(vtxt, rx, 14, gfx.f_micro, vcol, align="right")
-    rx -= gfx.measure_text(vtxt, gfx.f_micro)[0] + 12
+    if stream_on:
+        vtxt = "MUTE" if state["muted"] else f"VOL {state['volume']}%"
+        vcol = C_RED if state["muted"] else (C_AMBER if state["volume"] > 100 else C_TEXT)
+        gfx.draw_text(vtxt, rx, 14, gfx.f_micro, vcol, align="right")
+        rx -= gfx.measure_text(vtxt, gfx.f_micro)[0] + 12
 
-    amp_lbl = state.get("amp_label", "1.6x")
-    amp_col = C_AMBER if state.get("amp_gain", 1.0) >= 2.0 else (C_SPOTIFY if state.get("amp_gain", 1.0) > 1.0 else C_TEXT_SUB)
-    atxt = f"AMP {amp_lbl}"
-    aw = gfx.measure_text(atxt, gfx.f_micro)[0] + 12
-    gfx.rounded_box(rx - aw, 12, aw, 20, 6, amp_col, 42)
-    gfx.rounded_rect(rx - aw, 12, aw, 20, 6, amp_col, 190)
-    gfx.draw_text(atxt, rx - aw // 2, 22, gfx.f_micro, amp_col, align="center_both")
-    rx -= aw + 8
+        amp_lbl = state.get("amp_label", "1.6x")
+        amp_col = C_AMBER if state.get("amp_gain", 1.0) >= 2.0 else (C_SPOTIFY if state.get("amp_gain", 1.0) > 1.0 else C_TEXT_SUB)
+        atxt = f"AMP {amp_lbl}"
+        aw = gfx.measure_text(atxt, gfx.f_micro)[0] + 12
+        gfx.rounded_box(rx - aw, 12, aw, 20, 6, amp_col, 42)
+        gfx.rounded_rect(rx - aw, 12, aw, 20, 6, amp_col, 190)
+        gfx.draw_text(atxt, rx - aw // 2, 22, gfx.f_micro, amp_col, align="center_both")
+        rx -= aw + 8
 
-    if is_conn:
-        ctxt = media["codec"] or "SBC"
-        cw = gfx.measure_text(ctxt, gfx.f_micro)[0] + 12
-        gfx.rounded_box(rx - cw, 12, cw, 20, 6, C_SURFACE_ALT, 255)
-        gfx.draw_text(ctxt, rx - cw // 2, 22, gfx.f_micro, C_TEXT_SUB, align="center_both")
+        if is_conn:
+            ctxt = media["codec"] or "SBC"
+            cw = gfx.measure_text(ctxt, gfx.f_micro)[0] + 12
+            gfx.rounded_box(rx - cw, 12, cw, 20, 6, C_SURFACE_ALT, 255)
+            gfx.draw_text(ctxt, rx - cw // 2, 22, gfx.f_micro, C_TEXT_SUB, align="center_both")
+    else:
+        stxt = "AUDIO OFF [Y]"
+        sw = gfx.measure_text(stxt, gfx.f_micro)[0] + 14
+        gfx.rounded_box(rx - sw, 12, sw, 20, 6, C_AMBER, 42)
+        gfx.rounded_rect(rx - sw, 12, sw, 20, 6, C_AMBER, 195)
+        gfx.draw_text(stxt, rx - sw // 2, 22, gfx.f_micro, C_AMBER, align="center_both")
+
+    # ── Controller-Only Full-Screen Media Deck (when Connected & Audio Stream OFF) ─
+    if is_conn and not stream_on and phase not in ("error", "starting"):
+        _render_controller_deck(gfx, state, bt, media, is_playing, t)
+        gfx.fill_rect(0, SCREEN_H - 32, SCREEN_W, 32, C_FOOTER)
+        gfx.fill_rect(0, SCREEN_H - 32, SCREEN_W, 1, C_BORDER)
+        legend = "[A] Play/Pause  [L1/R1] Track  [Up/Dn] Phone Vol  [Y] Enable Audio Stream  [SEL] Dev  [ST] Pocket  [B] Exit"
+        gfx.draw_text(legend, SCREEN_W // 2, SCREEN_H - 16, gfx.f_micro, C_TEXT_SUB, align="center_both")
+        _render_toast(gfx, state)
+        gfx.present()
+        return
 
     # ── Hero Center Card (Now Playing OR Pairing Guide) ────────────────────
     cx, cy, cw, ch = 14, 54, SCREEN_W - 28, 206
@@ -163,10 +185,14 @@ def render_main_view(gfx, state: dict, bt: dict, media: dict, vis,
     else:
         # Connected / Spotify Now Playing!
         pulse = min(1.0, rms * 4.5) if live_audio else 0.0
-        _render_disc_badge(gfx, cx + 82, cy + 96, 52, is_playing, pulse, t)
+        cover_path = state.get("cover_path")
+        if cover_path:
+            _render_album_cover(gfx, cx + 16, cy + 46, 110, cover_path, is_playing, pulse, t)
+        else:
+            _render_disc_badge(gfx, cx + 82, cy + 96, 52, is_playing, pulse, t)
 
-        tx = cx + 156
-        max_tw = cw - 174
+        tx = cx + 158
+        max_tw = cw - 176
         # Phone name + phone battery badge
         dev_lbl = bt["connected_name"] or media["device_name"] or "Connected Phone"
         if media["phone_battery"] >= 0:
@@ -244,11 +270,92 @@ def render_main_view(gfx, state: dict, bt: dict, media: dict, vis,
     # ── Bottom Controls Legend Bar ──────────────────────────────────────────
     gfx.fill_rect(0, SCREEN_H - 32, SCREEN_W, 32, C_FOOTER)
     gfx.fill_rect(0, SCREEN_H - 32, SCREEN_W, 1, C_BORDER)
-    legend = "[A] Play  [L1/R1] Track  [Up/Dn] Vol  [L2/R2] Amp  [X] Vis  [Y] Pair  [SEL] Dev  [ST] Pocket  [B] Exit"
+    y_lbl = "[Y] Remote" if is_conn else "[Y] Pair"
+    legend = f"[A] Play  [L1/R1] Track  [Up/Dn] Vol  [L2/R2] Amp  [X] Vis  {y_lbl}  [SEL] Dev  [ST] Pocket  [B] Exit"
     gfx.draw_text(legend, SCREEN_W // 2, SCREEN_H - 16, gfx.f_micro, C_TEXT_SUB, align="center_both")
 
     _render_toast(gfx, state)
     gfx.present()
+
+
+def _render_controller_deck(gfx, state: dict, bt: dict, media: dict, is_playing: bool, t: float):
+    """Full-height Car-Thing / Media Controller Deck with large Album/CD Cover when Audio Stream is OFF."""
+    cx, cy, cw, ch = 14, 54, SCREEN_W - 28, 384
+    gfx.rounded_box(cx, cy, cw, ch, 14, C_SURFACE, 245)
+    gfx.rounded_rect(cx, cy, cw, ch, 14, C_SPOTIFY if is_playing else C_AMBER, 170)
+
+    # Subtle gentle pulse for album glow even without local FFT audio
+    pulse = 0.25 + 0.20 * math.sin(t * 2.8) if is_playing else 0.0
+    cover_path = state.get("cover_path")
+    if cover_path:
+        _render_album_cover(gfx, cx + 22, cy + 44, 184, cover_path, is_playing, pulse, t)
+    else:
+        _render_disc_badge(gfx, cx + 118, cy + 136, 82, is_playing, pulse, t)
+
+    # Right info + progress column
+    tx = cx + 266
+    max_tw = cw - 286
+    dev_lbl = bt["connected_name"] or media["device_name"] or "Connected Phone"
+    if media["phone_battery"] >= 0:
+        dev_lbl += f"  •  Phone {media['phone_battery']}%"
+    gfx.draw_text(dev_lbl, tx, cy + 30, gfx.f_micro, C_BT_BLUE, max_w=max_tw)
+
+    # Mode badge
+    mb_txt = "MEDIA CONTROLLER  •  AUDIO ON PHONE"
+    gfx.draw_text(mb_txt, tx, cy + 48, gfx.f_micro, C_AMBER, max_w=max_tw)
+
+    title = media["title"] or ("Playing on Phone..." if is_playing else "Media Controller Ready")
+    artist = media["artist"] or ("Control Spotify / YouTube playback from your Anbernic" if not media["title"] else "")
+    album = media["album"]
+
+    gfx.draw_text(title, tx, cy + 78, gfx.f_title, C_TEXT, max_w=max_tw)
+    if artist:
+        gfx.draw_text(artist, tx, cy + 112, gfx.f_h1, C_SPOTIFY_HI if media["title"] else C_TEXT_SUB, max_w=max_tw)
+    if album:
+        gfx.draw_text(album, tx, cy + 140, gfx.f_body, C_TEXT_DIM, max_w=max_tw)
+
+    # Wide progress bar
+    py = cy + 186
+    pw_bar = max_tw - 4
+    dur = media["duration_ms"]
+    pos = media["position_ms"]
+    gfx.rounded_box(tx, py, pw_bar, 8, 4, C_SURFACE_ALT, 255)
+    if dur > 0:
+        frac = max(0.0, min(1.0, pos / float(dur)))
+        fill_w = max(8, int(pw_bar * frac))
+        gfx.rounded_box(tx, py, fill_w, 8, 4, C_SPOTIFY, 255)
+        gfx.draw_text(_fmt_ms(pos), tx, py + 14, gfx.f_small, C_TEXT_SUB)
+        gfx.draw_text(_fmt_ms(dur), tx + pw_bar, py + 14, gfx.f_small, C_TEXT_SUB, align="right")
+    else:
+        if is_playing:
+            seg_w = 88
+            sx = tx + int(((t * 105) % max(1, pw_bar - seg_w)))
+            gfx.rounded_box(sx, py, seg_w, 8, 4, C_SPOTIFY, 210)
+        gfx.draw_text("AVRCP REMOTE CONNECTED" if media["has_player"] else "READY — OPEN MUSIC APP ON PHONE",
+                      tx, py + 14, gfx.f_micro, C_TEXT_DIM)
+
+    # Big tactile Transport Deck across full card width
+    ty = cy + 256
+    flash_btn = state["flash_btn"] if time.time() < state["flash_until"] else ""
+    btns = [
+        ("prev", "L1 / Left   << Prev", cx + 22, 174),
+        ("play", "A   Pause" if media["status"] == "playing" else "A   Play", cx + 210, 192),
+        ("next", "Next >>   R1 / Right", cx + 416, 174),
+    ]
+    for bid, blbl, bx, bw in btns:
+        hi = (flash_btn == bid)
+        bg_c = C_SPOTIFY if (bid == "play" and (hi or is_playing)) else (C_BT_BLUE if hi else C_SURFACE_ALT)
+        bg_a = 245 if hi else (185 if (bid == "play" and is_playing) else 255)
+        gfx.rounded_box(bx, ty, bw, 46, 10, bg_c, bg_a)
+        gfx.rounded_rect(bx, ty, bw, 46, 10, C_SPOTIFY_HI if hi else C_BORDER_HI, 220)
+        gfx.draw_text(blbl, bx + bw // 2, ty + 23, gfx.f_h2, C_TEXT, align="center_both")
+
+    # Quick Audio Stream Toggle Banner at bottom of Controller Deck
+    by = cy + 318
+    gfx.rounded_box(cx + 22, by, cw - 44, 44, 10, C_SURFACE_ALT, 235)
+    gfx.rounded_rect(cx + 22, by, cw - 44, 44, 10, C_AMBER, 175)
+    gfx.draw_text("Audio Stream:  OFF  (Phone / Earbuds)", cx + 38, by + 13, gfx.f_body, C_TEXT)
+    gfx.draw_text("[Y] Enable Speaker Audio", cx + cw - 38, by + 12, gfx.f_h2, C_AMBER, align="right")
 
 
 def render_devices_drawer(gfx, state: dict, bt: dict):
@@ -311,6 +418,39 @@ def _render_sonar_badge(gfx, cx: int, cy: int, rad: int, col: tuple[int, int, in
     gfx.aa_circle(cx, cy, rad, col, 220)
     gfx.filled_circle(cx, cy, rad - 8, col, 38)
     gfx.draw_bt_symbol(cx, cy, 34, col)
+
+
+def _render_album_cover(gfx, x: int, y: int, size: int, cover_path: str, playing: bool, pulse: float, t: float):
+    """Crisp album/CD cover sleeve with a spinning CD peeking out the right edge."""
+    # Spinning CD / vinyl disc peeking out behind the right edge of the sleeve
+    dcx = x + size - 24
+    dcy = y + size // 2
+    drad = int(size * 0.40)
+    if playing:
+        gfx.aa_circle(dcx, dcy, int(drad + 5 + pulse * 8), C_SPOTIFY, int(75 + pulse * 110))
+    gfx.filled_circle(dcx, dcy, drad, (20, 28, 42), 255)
+    gfx.aa_circle(dcx, dcy, drad, (110, 140, 180), 175)
+    gfx.aa_circle(dcx, dcy, drad - 8, (64, 86, 118), 115)
+    gfx.aa_circle(dcx, dcy, drad - 16, (50, 68, 96), 95)
+    gfx.filled_circle(dcx, dcy, 13, C_SPOTIFY if playing else C_BT_DEEP, 225)
+    gfx.filled_circle(dcx, dcy, 4, C_BG, 255)
+    # Rotating specular glint dot on the peeking CD
+    ang = t * (2.8 if playing else 0.0)
+    gx = int(dcx + math.cos(ang) * (drad - 11))
+    gy = int(dcy + math.sin(ang) * (drad - 11))
+    gfx.filled_circle(gx, gy, 3, (215, 240, 255), 185)
+
+    # Soft drop shadow + audio-reactive outer glow behind square album cover
+    gfx.fill_rect(x + 4, y + 5, size, size, (0, 0, 0), 135)
+    if playing:
+        pad = 2 + int(pulse * 3)
+        gfx.rounded_rect(x - pad, y - pad, size + pad * 2, size + pad * 2, 6, C_SPOTIFY, int(80 + pulse * 125))
+
+    # Render album cover JPEG/PNG via cached SDL_Texture
+    if not gfx.draw_image(cover_path, x, y, size, size):
+        _render_disc_badge(gfx, x + size // 2, y + size // 2, size // 2, playing, pulse, t)
+        return
+    gfx.draw_rect(x, y, size, size, C_SPOTIFY_HI if playing else C_BORDER_HI, 210)
 
 
 def _render_disc_badge(gfx, cx: int, cy: int, rad: int, playing: bool, pulse: float, t: float):

@@ -213,7 +213,7 @@ class Win31GDI:
         ttf.TTF_Init()
 
         self.win = sdl.SDL_CreateWindow(
-            b"Microsoft Windows 3.1", 0x1FFF0000, 0x1FFF0000, width, height, 0x00000004
+            b"Win3.1.Clone", 0x1FFF0000, 0x1FFF0000, width, height, 0x00000004
         )
         self.rend = sdl.SDL_CreateRenderer(self.win, -1, 0x00000002 | 0x00000004)
         sdl.SDL_SetRenderDrawBlendMode(self.rend, 1)

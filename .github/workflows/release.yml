@@ -161,7 +161,7 @@ jobs:
               + "\n".join(table_rows)
               + "\n\n"
               "> **MuOS Live Tiles Dual-Boot Selection:** `MuOS_Live_Tiles.muxapp` includes `boot_manager.py` "
-              "(choose between MuOS Live Tiles, MustardOS, and Windows 3.1 at startup). On a fresh muOS install, "
+              "(choose between MuOS Live Tiles, MustardOS, and Win3.1.Clone at startup). On a fresh muOS install, "
               "run `python Win8/install_dualboot.py` once to safely hook `/opt/muos/script/mux/frontend.sh`.\n\n"
               "> **Modern Web Browser Note:** `Modern_Web_Browser.muxapp` requires the separate GTK3/WebKit2 "
               "`browser_runtime.squashfs` placed inside `/mnt/mmc/MUOS/application/Modern Web Browser/`.\n"

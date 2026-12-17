@@ -718,8 +718,8 @@ class Win31Desktop:
             g.fill_rect(px - 14, py + 6, 8, 8, col)
             g.fill_rect(px - 24, py + 14, 6, 6, col)
 
-        g.draw_text("Microsoft", SCREEN_W // 2, 236, g.font_h1, WIN_WHITE, align="center")
-        g.draw_text("Windows 3.1", SCREEN_W // 2, 260, g.font_big, WIN_WHITE, align="center")
+        g.draw_text("Retro Desktop", SCREEN_W // 2, 236, g.font_h1, WIN_WHITE, align="center")
+        g.draw_text("Win3.1.Clone", SCREEN_W // 2, 260, g.font_big, WIN_WHITE, align="center")
         g.draw_text("386 Enhanced Mode  •  KRNL386 Cooperative Kernel", SCREEN_W // 2, 304,
                     g.font_sys, WIN_YELLOW, align="center")
         g.draw_text("Anbernic RG35XX H Edition  (640x480 VGA)", SCREEN_W // 2, 330,
@@ -796,8 +796,8 @@ class Win31Desktop:
             g.fill_rect(mx, my, mw, mh, WIN_GRAY)
             g.draw_rect(mx, my, mw, mh, WIN_BLACK)
             g.fill_rect(mx + 2, my + 2, mw - 4, 20, WIN_NAVY)
-            g.draw_text("Exit Windows", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
-            g.draw_text("This will end your Windows session.", mx + mw // 2, my + 52,
+            g.draw_text("Exit Win3.1.Clone", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
+            g.draw_text("This will end your Win3.1.Clone session.", mx + mw // 2, my + 52,
                         g.font_body, WIN_BLACK, align="center_both")
             g.draw_button_3d(mx + 48, my + 82, 86, 26, "OK", default=True)
             self.overlay_hits.append((mx + 48, my + 82, mx + 134, my + 108, "exit_ok", None))
@@ -811,14 +811,14 @@ class Win31Desktop:
             g.fill_rect(mx, my, mw, mh, WIN_GRAY)
             g.draw_rect(mx, my, mw, mh, WIN_BLACK)
             g.fill_rect(mx + 2, my + 2, mw - 4, 20, WIN_NAVY)
-            g.draw_text("About Windows 3.1", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
+            g.draw_text("About Win3.1.Clone", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
             mem = sum(t.mem_kb for t in self.kernel.tasks.values())
             lines = [
-                "Microsoft Windows Version 3.1 (Clone)",
+                "Win3.1.Clone (1992 VGA Desktop Clone)",
                 "386 Enhanced Mode — KRNL386 Cooperative Kernel",
                 f"Active Tasks: {len(self.kernel.tasks)}   Open Windows: {len(self.kernel.windows)}",
                 f"Memory Used: {mem} KB   Messages: {self.kernel.total_msgs_dispatched}",
-                "Includes Microsoft SkiFree (SKI.EXE) & Classic Suite",
+                "Includes SkiFree (SKI.EXE) & Classic Desktop Suite",
             ]
             for i, ln in enumerate(lines):
                 g.draw_text(ln, mx + 16, my + 34 + i * 20, g.font_sys if i == 0 else g.font_small, WIN_BLACK)
@@ -832,7 +832,7 @@ class Win31Desktop:
             g.fill_rect(mx, my, mw, mh, WIN_GRAY)
             g.draw_rect(mx, my, mw, mh, WIN_BLACK)
             g.fill_rect(mx + 2, my + 2, mw - 4, 20, WIN_NAVY)
-            g.draw_text("Windows 3.1 — Controls Guide", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
+            g.draw_text("Win3.1.Clone — Controls Guide", mx + mw // 2, my + 12, g.font_sys, WIN_WHITE, align="center_both")
             help_lines = [
                 ("Left Stick / Mouse", "Move pointer; drag Title Bars & Window Borders"),
                 ("B + Left Stick", "Slow Precision Mouse Mode (~4.5x slower)"),

@@ -69,7 +69,7 @@ class ProgramManagerApp(Win31App):
             ]),
             ("Help", [
                 ("controls", "Controls Guide"),
-                ("about", "About Windows 3.1..."),
+                ("about", "About Win3.1.Clone..."),
             ]),
         ]
         self.group_idx = 0

@@ -39,6 +39,7 @@ class AvrcpMediaService:
         self.running = True
 
         self.player_path = ""
+        self.control_path = ""
         self.status = "stopped"  # playing | paused | stopped
         self.title = ""
         self.artist = ""
@@ -87,6 +88,7 @@ class AvrcpMediaService:
         # Split managed objects by objectpath '/org/bluez/...'
         matches = list(_OBJ_SPLIT_RE.finditer(blob))
         player_path = ""
+        control_path = ""
         status = "stopped"
         title = ""
         artist = ""
@@ -114,6 +116,8 @@ class AvrcpMediaService:
                         mb = _RE_BATT.search(chunk)
                         if mb:
                             phone_batt = int(mb.group(1))
+                    if "'org.bluez.MediaControl1'" in chunk and not control_path:
+                        control_path = path
 
             if "'org.bluez.MediaPlayer1'" in chunk:
                 player_path = path
@@ -149,6 +153,7 @@ class AvrcpMediaService:
         now = time.time()
         with self.lock:
             self.player_path = player_path
+            self.control_path = control_path
             self.status = status
             self.title = title
             self.artist = artist
@@ -164,15 +169,40 @@ class AvrcpMediaService:
     def _call_player(self, method: str) -> bool:
         with self.lock:
             pp = self.player_path
-        if not pp:
+            cp = self.control_path
+        if pp:
+            dest_path, iface = pp, "org.bluez.MediaPlayer1"
+        elif cp:
+            dest_path, iface = cp, "org.bluez.MediaControl1"
+        else:
             return False
         try:
             subprocess.Popen(
                 [
                     "gdbus", "call", "--system",
                     "--dest", "org.bluez",
-                    "--object-path", pp,
-                    "--method", f"org.bluez.MediaPlayer1.{method}",
+                    "--object-path", dest_path,
+                    "--method", f"{iface}.{method}",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return True
+        except Exception:
+            return False
+
+    def _call_control(self, method: str) -> bool:
+        with self.lock:
+            cp = self.control_path
+        if not cp:
+            return False
+        try:
+            subprocess.Popen(
+                [
+                    "gdbus", "call", "--system",
+                    "--dest", "org.bluez",
+                    "--object-path", cp,
+                    "--method", f"org.bluez.MediaControl1.{method}",
                 ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -184,8 +214,8 @@ class AvrcpMediaService:
     def play_pause(self) -> str | None:
         with self.lock:
             st = self.status
-            pp = self.player_path
-        if not pp:
+            has_ctrl = bool(self.player_path or self.control_path)
+        if not has_ctrl:
             return None
         if st == "playing":
             self._call_player("Pause")
@@ -205,6 +235,12 @@ class AvrcpMediaService:
     def prev_track(self) -> bool:
         return self._call_player("Previous")
 
+    def volume_up(self) -> bool:
+        return self._call_control("VolumeUp")
+
+    def volume_down(self) -> bool:
+        return self._call_control("VolumeDown")
+
     def snapshot(self) -> dict:
         now = time.time()
         with self.lock:
@@ -212,7 +248,7 @@ class AvrcpMediaService:
             if self.status == "playing" and self._pos_updated_at > 0 and self.duration_ms > 0:
                 pos = min(self.duration_ms, pos + int((now - self._pos_updated_at) * 1000))
             return {
-                "has_player": bool(self.player_path),
+                "has_player": bool(self.player_path or self.control_path),
                 "status": self.status,
                 "title": self.title,
                 "artist": self.artist,

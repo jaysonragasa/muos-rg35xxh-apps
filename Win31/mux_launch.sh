@@ -1,5 +1,5 @@
 #!/bin/sh
-# HELP: Windows 3.1 — KRNL386 Multitasking OS & Microsoft SkiFree
+# HELP: Win3.1.Clone — KRNL386 Multitasking Desktop & SkiFree
 # ICON: app
 
 . /opt/muos/script/var/func.sh

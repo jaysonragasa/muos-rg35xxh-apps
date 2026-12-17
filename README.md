@@ -7,7 +7,7 @@ A collection of native Python / SDL2 / OpenGL ES2 applications built for the **A
 ## Applications & Screenshots
 
 ### 1. MuOS Live Tiles (`Win8/`)
-Modern Metro-style Start Screen shell for muOS with animated Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, **MuBox Games** (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, **11 screensavers** (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and Starfield + Asteroids), and the **Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **MuOS Live Tiles**, **MustardOS (muOS)**, or **Windows 3.1** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
+Modern Metro-style Start Screen shell for muOS with animated Live Tiles (`slide_up` & 3D cosine flip), custom Start Screen drag-and-drop & tile resizing, Charms Bar, A–Z **All Apps** directory with **Semantic Zoom** letter jump grid, Open-Meteo Weather, Live RSS News, Photos, **MuBox Games** (with Core / Governor / Control Scheme / Glyph Tag options), Task Manager, System Monitor, NTOSKRNL 6.2 kernel, **11 screensavers** (Bubbles, Mystify, Ribbons, 3D Maze, Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, Neon Aquarium Top-Down, and Starfield + Asteroids), and the **Blue Dual-Boot Selection Manager** (*"Choose an operating system"*: **MuOS Live Tiles**, **MustardOS (muOS)**, or **Win3.1.Clone** with configurable default OS, auto-boot countdown timer, and instant `[B]` fail-safe to stock muOS).
 
 > **Dual-Boot Selection Note:** `MuOS_Live_Tiles.muxapp` bundles `boot_manager.py` and the in-app Dual-Boot toggle in Settings. On a fresh muOS installation, run `python Win8/install_dualboot.py` once from your PC to safely hook `/opt/muos/script/mux/frontend.sh` (automatically preserves an untouched `/opt/muos/script/mux/frontend.sh.bak`, validates syntax with `sh -n`, and can be toggled OFF in Settings or completely removed anytime with `python Win8/install_dualboot.py --uninstall`).
 
@@ -29,12 +29,12 @@ Modern Metro-style Start Screen shell for muOS with animated Live Tiles (`slide_
 
 ---
 
-### 2. Windows 3.1 (`Win31/`)
-Cooperative multitasking `KRNL386` kernel, classic 1992 VGA GDI window manager, Microsoft SkiFree, Minesweeper, Program Manager, Notepad, Calculator, Clock, Paintbrush, File Manager, Control Panel, MS-DOS Prompt, and Kernel Monitor.
+### 2. Win3.1.Clone (`Win31/`)
+Cooperative multitasking `KRNL386` kernel, classic 1992 VGA GDI window manager, SkiFree, Minesweeper, Program Manager, Notepad, Calculator, Clock, Paintbrush, File Manager, Control Panel, DOS Prompt, and Kernel Monitor.
 
-| Classic Desktop & Multitasking | Microsoft SkiFree |
+| Classic Desktop & Multitasking | SkiFree |
 | :---: | :---: |
-| ![Windows 3.1 Desktop](screenshots/win31_desktop.png) | ![Windows 3.1 SkiFree](screenshots/win31_skifree.png) |
+| ![Win3.1.Clone Desktop](screenshots/win31_desktop.png) | ![Win3.1.Clone SkiFree](screenshots/win31_skifree.png) |
 
 ---
 
@@ -87,9 +87,11 @@ GTK3 + WebKit2 HTML5 browser with Linux evdev gamepad cursor/scroll control and 
 ---
 
 ### 9. Bluetooth Audio Receiver (`BluetoothAudioReceiver/`)
-Turns your Anbernic RG35XX H into a wireless **Bluetooth A2DP Speaker** for Spotify, YouTube, or any phone audio via the onboard RTL8821CS chip, BlueZ 5.72, and PipeWire. Features Just-Works auto-pairing, live AVRCP track metadata & Play/Pause/Next/Prev remote controls, automatic full-gain Bluetooth input unlock + **Software Amp Boost (`1.0x–3.2x`, `L2`/`R2`)**, 4 real-time PipeWire FFT visualizers (**Spotify EQ**, **Winamp LED**, **Oscilloscope**, **Neon Mirror**), persistent paired devices, background playback toggle, and reliable **Pocket Mode** (`START`).
+Turns your Anbernic RG35XX H into a wireless **Bluetooth A2DP Speaker & Media Controller** for Spotify, YouTube, or any phone audio via the onboard RTL8821CS chip, BlueZ 5.72, and PipeWire. Features Just-Works auto-pairing, live AVRCP track metadata & Play/Pause/Next/Prev/Phone Volume remote controls, **Controller Only Mode (`[Y]` toggle)** that releases A2DP audio back to your phone/earbuds while switching to a full-screen Media Remote Deck, **live CD / Album Cover Art** (async iTunes + Deezer lookup with offline LRU disk cache and peeking spinning CD sleeve), automatic full-gain Bluetooth input unlock + **Software Amp Boost (`1.0x–3.2x`, `L2`/`R2`)**, 4 real-time PipeWire FFT visualizers (**Spotify EQ**, **Winamp LED**, **Oscilloscope**, **Neon Mirror**), persistent paired devices, background playback toggle, and reliable **Pocket Mode** (`START`).
 
-![Bluetooth Audio Receiver](screenshots/bluetooth_audio_receiver.png)
+| Bluetooth Speaker Mode (Album Cover + Live FFT) | Media Controller Mode (Audio on Phone) |
+| :---: | :---: |
+| ![Bluetooth Audio Receiver](screenshots/bluetooth_audio_receiver.png) | ![Bluetooth Media Controller Mode](screenshots/bluetooth_controller_mode.png) |
 
 ---
 

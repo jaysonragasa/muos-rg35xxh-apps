@@ -21,6 +21,7 @@ from bt_core.audio_fft import (
 )
 from bt_core.avrcp_service import AvrcpMediaService
 from bt_core.bt_service import BluetoothService
+from bt_core.cover_art import CoverArtService
 from bt_core.constants import (
     AMP_PRESETS,
     BTN_A,
@@ -55,9 +56,14 @@ class BluetoothReceiverApp:
         self.joy = sdl.SDL_JoystickOpen(0) if sdl.SDL_NumJoysticks() > 0 else None
 
         self.amp_idx = int(self.cfg.get("amp_idx", 2)) % len(AMP_PRESETS)  # Default: 1.6x (+4 dB)
+        self.audio_stream_enabled = bool(self.cfg.get("audio_stream_enabled", True))
         self.bt = BluetoothService(alias=self.cfg.get("alias", SPEAKER_PRESETS[0]))
         self.avrcp = AvrcpMediaService()
-        self.audio = AudioSpectrumService(amp_gain=AMP_PRESETS[self.amp_idx][0])
+        self.cover_art = CoverArtService()
+        self.audio = AudioSpectrumService(
+            amp_gain=AMP_PRESETS[self.amp_idx][0],
+            audio_stream_enabled=self.audio_stream_enabled,
+        )
         self.vol = VolumeController()
         self.visualizers = VisualizerRegistry.create_all()
 
@@ -97,6 +103,7 @@ class BluetoothReceiverApp:
             "alias": self.bt.alias,
             "vis_idx": self.vis_idx,
             "amp_idx": self.amp_idx,
+            "audio_stream_enabled": self.audio_stream_enabled,
             "keep_background": self.keep_background,
         }
         try:
@@ -134,6 +141,13 @@ class BluetoothReceiverApp:
         else:
             rows.append({"kind": "empty"})
 
+        rows.append({
+            "kind": "setting",
+            "id": "audio_stream",
+            "label": "Audio Stream (Speaker vs Controller Only)",
+            "value": "ON (Speaker + Remote)" if self.audio_stream_enabled else "OFF (Controller Only)",
+            "color": C_SPOTIFY if self.audio_stream_enabled else C_AMBER,
+        })
         amp_gain, amp_lbl, amp_db = AMP_PRESETS[self.amp_idx]
         rows.append({
             "kind": "setting",
@@ -200,7 +214,9 @@ class BluetoothReceiverApp:
                         self.bt.connect_device(d["mac"], d["name"])
                 elif row["kind"] == "setting":
                     sid = row["id"]
-                    if sid == "amp":
+                    if sid == "audio_stream":
+                        self._toggle_audio_stream()
+                    elif sid == "amp":
                         self._step_amp(1)
                     elif sid == "alias":
                         cur = bt_snap["alias"]
@@ -252,12 +268,24 @@ class BluetoothReceiverApp:
             self._save_cfg()
             self._show_toast(f"Visualizer: {self.visualizers[self.vis_idx].label}", 1.4)
         elif btn == BTN_Y:
-            self.bt.toggle_discoverable()
+            if bt_snap["connected_mac"]:
+                self._toggle_audio_stream()
+            else:
+                self.bt.toggle_discoverable()
         elif btn == BTN_SELECT:
             self.drawer_sel = 0
             self.mode = "devices"
         elif btn == BTN_START:
             self._enter_pocket()
+
+    def _toggle_audio_stream(self):
+        self.audio_stream_enabled = not self.audio_stream_enabled
+        self.audio.set_audio_stream_enabled(self.audio_stream_enabled)
+        self._save_cfg()
+        if self.audio_stream_enabled:
+            self._show_toast("Audio Stream: ON (Anbernic Speaker)", 2.0)
+        else:
+            self._show_toast("Controller Only Mode (Audio on Phone)", 2.2)
 
     def _step_amp(self, delta: int):
         self.amp_idx = (self.amp_idx + delta) % len(AMP_PRESETS)
@@ -276,13 +304,21 @@ class BluetoothReceiverApp:
                 self.drawer_sel = (self.drawer_sel + dy) % max(1, len(rows))
             return
 
-        # Main mode D-Pad: Up/Down = Volume, Left/Right = Prev/Next Track
+        # Main mode D-Pad: Up/Down = Volume (Anbernic speaker or Phone remote), Left/Right = Prev/Next Track
         if dy == -1:
-            v = self.vol.step(5)
-            self._show_toast(f"Volume: {v}%", 1.1)
+            if not self.audio_stream_enabled and bt_snap["connected_mac"]:
+                self.avrcp.volume_up()
+                self._show_toast("Phone Volume +", 1.1)
+            else:
+                v = self.vol.step(5)
+                self._show_toast(f"Volume: {v}%", 1.1)
         elif dy == 1:
-            v = self.vol.step(-5)
-            self._show_toast(f"Volume: {v}%", 1.1)
+            if not self.audio_stream_enabled and bt_snap["connected_mac"]:
+                self.avrcp.volume_down()
+                self._show_toast("Phone Volume -", 1.1)
+            else:
+                v = self.vol.step(-5)
+                self._show_toast(f"Volume: {v}%", 1.1)
         elif dx == -1:
             self._flash("prev")
             if self.avrcp.prev_track():
@@ -357,6 +393,9 @@ class BluetoothReceiverApp:
                 self.vol.refresh()
 
                 media_snap = self.avrcp.snapshot()
+                cover_path = self.cover_art.get_cover_path(
+                    media_snap["title"], media_snap["artist"], media_snap["album"]
+                ) if bt_snap["connected_mac"] and media_snap["title"] else None
                 raw_bands, wave, rms, live_audio, audio_linked = self.audio.snapshot()
                 self._update_spectrum_smoothing(raw_bands, dt)
 
@@ -372,6 +411,8 @@ class BluetoothReceiverApp:
                     "flash_btn": self.flash_btn,
                     "flash_until": self.flash_until,
                     "audio_linked": audio_linked,
+                    "audio_stream": self.audio_stream_enabled,
+                    "cover_path": cover_path,
                     "drawer_rows": self._build_drawer_rows(bt_snap) if self.mode == "devices" else [],
                     "drawer_sel": self.drawer_sel,
                 }
@@ -400,6 +441,7 @@ class BluetoothReceiverApp:
                 self.vol.clamp_safe()
             self._save_cfg()
             self.audio.shutdown()
+            self.cover_art.shutdown()
             self.avrcp.shutdown()
             self.bt.shutdown(keep_background=self.keep_background)
             if self.joy:

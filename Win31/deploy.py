@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Deploy Windows 3.1 (Modular SOLID Package: apps/, KRNL386, GDI, SkiFree)
-to Anbernic muOS Applications: /mnt/mmc/MUOS/application/Windows 3.1/.
+Deploy Win3.1.Clone (Modular SOLID Package: apps/, KRNL386, GDI, SkiFree)
+to Anbernic muOS Applications: /mnt/mmc/MUOS/application/Win3.1.Clone/.
 """
 
 import glob
@@ -14,7 +14,8 @@ USER = os.environ.get("ANBERNIC_USER", "root")
 PASS = os.environ.get("ANBERNIC_PASS", "root")
 
 LOCAL_DIR = os.path.dirname(os.path.abspath(__file__))
-REMOTE_APP_DIR = "/mnt/mmc/MUOS/application/Windows 3.1"
+REMOTE_APP_DIR = "/mnt/mmc/MUOS/application/Win3.1.Clone"
+OLD_APP_DIR = "/mnt/mmc/MUOS/application/Windows 3.1"
 
 
 def upload_text_lf(sftp, local_path: str, remote_path: str):
@@ -42,6 +43,10 @@ def main():
 
     _, m_out, _ = ssh.exec_command(
         f'mkdir -p "{REMOTE_APP_DIR}/apps"; '
+        f'if [ -d "{OLD_APP_DIR}" ]; then '
+        f'  [ -f "{OLD_APP_DIR}/win31_ini.json" ] && [ ! -f "{REMOTE_APP_DIR}/win31_ini.json" ] && cp -p "{OLD_APP_DIR}/win31_ini.json" "{REMOTE_APP_DIR}/win31_ini.json"; '
+        f'  rm -rf "{OLD_APP_DIR}"; '
+        f'fi; '
         f'rm -f "{REMOTE_APP_DIR}/win31_apps.py"; '
         f'rm -rf "{REMOTE_APP_DIR}/__pycache__" "{REMOTE_APP_DIR}/apps/__pycache__"'
     )
@@ -68,7 +73,7 @@ def main():
         print("STDERR:", e)
 
     ssh.close()
-    print("Deployment complete! Launch 'Windows 3.1' from muOS Applications menu.")
+    print("Deployment complete! Launch 'Win3.1.Clone' from muOS Applications menu.")
 
 
 if __name__ == "__main__":

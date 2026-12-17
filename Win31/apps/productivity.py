@@ -58,7 +58,7 @@ class NotepadApp(Win31App):
             self._load_file(self.path)
         else:
             self.lines = [
-                "Welcome to Windows 3.1 Notepad!",
+                "Welcome to Win3.1.Clone Notepad!",
                 "Press SELECT for On-Screen Keyboard,",
                 "or type with a USB keyboard.",
                 "",

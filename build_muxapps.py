@@ -43,7 +43,7 @@ APP_SPECS = [
             "Monitor, NTOSKRNL 6.2 kernel, 11 screensavers (Bubbles, Mystify, Ribbons, 3D Maze, "
             "Custom 3D Text, Minecraft Open World & Skyblock, 3D Pipes Win 95, Matrix Reloaded, "
             "Neon Aquarium Top-Down, and Starfield + Asteroids), and the Blue Dual-Boot Selection "
-            "Manager (MuOS Live Tiles, MustardOS, and Windows 3.1)."
+            "Manager (MuOS Live Tiles, MustardOS, and Win3.1.Clone)."
         ),
         "extra_note": (
             "> **Dual-Boot Selection:** `boot_manager.py` and the Settings Dual-Boot toggle are "
@@ -57,16 +57,16 @@ APP_SPECS = [
         "exec_files": {"mux_launch.sh", "win8.py"},
     },
     {
-        "slug": "windows-3.1",
-        "title": "Windows 3.1",
-        "archive": "Windows_3.1.muxapp",
-        "muos_name": "Windows 3.1",
+        "slug": "win31-clone",
+        "title": "Win3.1.Clone",
+        "archive": "Win3.1.Clone.muxapp",
+        "muos_name": "Win3.1.Clone",
         "src_dir": "Win31",
         "screenshot": "win31_desktop.png",
         "summary": (
             "Cooperative multitasking `KRNL386` kernel, classic 1992 VGA GDI window manager, "
-            "Microsoft SkiFree, Minesweeper, Program Manager, Notepad, Calculator, Clock, "
-            "Paintbrush, File Manager, Control Panel, MS-DOS Prompt, and Kernel Monitor."
+            "SkiFree, Minesweeper, Program Manager, Notepad, Calculator, Clock, "
+            "Paintbrush, File Manager, Control Panel, DOS Prompt, and Kernel Monitor."
         ),
         "files": ["win31.py", "kernel.py", "gdi.py", "skifree.py", "mux_launch.sh"],
         "pkg_dirs": ["apps"],
@@ -190,10 +190,12 @@ APP_SPECS = [
         "src_dir": "BluetoothAudioReceiver",
         "screenshot": "bluetooth_audio_receiver.png",
         "summary": (
-            "Turns your Anbernic RG35XX H into a wireless Bluetooth A2DP Speaker for Spotify, "
-            "YouTube, or any phone audio — featuring Just-Works auto-pairing, live AVRCP track "
-            "metadata & Play/Pause/Next/Prev remote controls, 4 real-time PipeWire FFT visualizers, "
-            "persistent paired devices, and Pocket Screen-Off mode."
+            "Turns your Anbernic RG35XX H into a wireless Bluetooth A2DP Speaker & Media Controller "
+            "for Spotify, YouTube, or any phone audio — featuring Just-Works auto-pairing, live AVRCP "
+            "track metadata & Play/Pause/Next/Prev/Phone Volume remote controls, Controller Only Mode "
+            "(toggle A2DP audio stream ON/OFF with `[Y]`), live CD / Album Cover Art (iTunes + Deezer "
+            "lookup with offline disk cache), Software Amp Boost (1.0x–3.2x), 4 real-time PipeWire "
+            "FFT visualizers, persistent paired devices, and Pocket Screen-Off mode."
         ),
         "files": ["bt_receiver.py", "mux_launch.sh"],
         "pkg_dirs": ["bt_core"],

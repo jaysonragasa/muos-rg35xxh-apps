@@ -31,7 +31,7 @@ from metro_gfx import (
 
 CFG_PATH = os.path.join(APP_DIR, "boot_manager.json")
 CHOICE_OUT = "/tmp/boot_choice"
-WIN31_LAUNCHER = "/mnt/mmc/MUOS/application/Windows 3.1/mux_launch.sh"
+WIN31_LAUNCHER = "/mnt/mmc/MUOS/application/Win3.1.Clone/mux_launch.sh"
 
 # RG35XX H muOS-Keys button indices
 BTN_A      = 3
@@ -69,8 +69,8 @@ class Win8BootManager:
         if os.path.isfile(WIN31_LAUNCHER):
             self.entries.append({
                 "id": "win31",
-                "name": "Windows 3.1",
-                "desc": "Classic 1992 KRNL386 Multitasking Desktop & Microsoft SkiFree",
+                "name": "Win3.1.Clone",
+                "desc": "Classic 1992 KRNL386 Multitasking Desktop & SkiFree",
                 "icon": "allapps",
                 "accent": (0, 128, 128),
             })

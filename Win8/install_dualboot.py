@@ -41,7 +41,7 @@ if [ $SKIP -eq 0 ] && [ -f "$WIN8_DIR/boot_manager.enabled" ] && [ -f "$WIN8_DIR
 \t\t\techo 1 >/tmp/win8_from_boot
 \t\t\t;;
 \t\t"win31")
-\t\t\tprintf '%s\\n' "/mnt/mmc/MUOS/application/Windows 3.1" >"$APP_GO"
+\t\t\tprintf '%s\\n' "/mnt/mmc/MUOS/application/Win3.1.Clone" >"$APP_GO"
 \t\t\techo app >"$ACT_GO"
 \t\t\techo 1 >/tmp/win8_from_boot
 \t\t\t;;

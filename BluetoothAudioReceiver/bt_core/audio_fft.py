@@ -2,6 +2,7 @@
 """Real-time PipeWire FFT spectrum capture, volume/routing watchdog, and muOS hardware helpers."""
 
 import ctypes
+import json
 import math
 import os
 import re
@@ -155,7 +156,7 @@ class AudioSpectrumService:
     NUM_BANDS = 24
     WAVE_LEN = 128
 
-    def __init__(self, amp_gain: float = 1.6):
+    def __init__(self, amp_gain: float = 1.6, audio_stream_enabled: bool = True):
         self.lock = threading.Lock()
         self.running = True
         self.proc = None
@@ -166,9 +167,11 @@ class AudioSpectrumService:
         self.live_active = False
         self.last_audio_ts = 0.0
         self.audio_linked = False
+        self.audio_stream_enabled = bool(audio_stream_enabled)
         self.amp_gain = float(amp_gain)
         self._last_bt_node_id = ""
         self._amp_dirty = True
+        self._profile_dirty = True
 
         # Hann window & perceptual logarithmic band edges (45 Hz -> 14 kHz)
         self.window = [
@@ -232,8 +235,88 @@ class AudioSpectrumService:
             self.amp_gain = max(0.5, min(4.0, float(gain)))
             self._amp_dirty = True
             nid = self._last_bt_node_id
-        if nid:
+            enabled = self.audio_stream_enabled
+        if nid and enabled:
             threading.Thread(target=self._apply_bt_node_gain, args=(nid, self.amp_gain), daemon=True).start()
+
+    def set_audio_stream_enabled(self, enabled: bool):
+        """Toggle between A2DP Speaker mode (ON) and Media Controller Only mode (OFF).
+        When OFF, releases PipeWire bluez_card A2DP profile & unlinks audio so the phone
+        plays through its own speaker/earbuds while AVRCP controls remain active."""
+        with self.lock:
+            self.audio_stream_enabled = bool(enabled)
+            self._profile_dirty = True
+            if not enabled:
+                self.audio_linked = False
+                self.live_active = False
+                self.rms_level = 0.0
+                self.raw_bands = [0.0] * self.NUM_BANDS
+        threading.Thread(target=self._sync_bluez_card_profile, args=(bool(enabled),), daemon=True).start()
+
+    def _sync_bluez_card_profile(self, enable_audio: bool):
+        """Switch PipeWire bluez_card.* profile between 'off' (Controller Only) and A2DP Sink."""
+        env = _pw_env()
+        try:
+            p = subprocess.run(
+                ["pw-dump"],
+                env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                timeout=2.5, text=True, errors="ignore",
+            )
+            if p.returncode != 0 or not p.stdout:
+                return
+            objs = json.loads(p.stdout)
+        except Exception:
+            return
+
+        for obj in objs:
+            if obj.get("type") != "PipeWire:Interface:Device":
+                continue
+            info = obj.get("info") or {}
+            props = info.get("props") or {}
+            dname = str(props.get("device.name") or "")
+            if not dname.startswith("bluez_card."):
+                continue
+            dev_id = obj.get("id")
+            if dev_id is None:
+                continue
+            params = info.get("params") or {}
+            enum_p = params.get("EnumProfile") or []
+            cur_p = params.get("Profile") or []
+            cur_idx = cur_p[0].get("index") if cur_p else None
+
+            target_idx = None
+            if not enable_audio:
+                for pr in enum_p:
+                    if pr.get("name") == "off":
+                        target_idx = pr.get("index", 0)
+                        break
+                if target_idx is None:
+                    target_idx = 0
+            else:
+                # Prefer audio-gateway / a2dp-sink / any active non-off profile
+                for pref in ("audio-gateway", "a2dp-sink", "a2dp-sink-sbc", "bap-sink"):
+                    for pr in enum_p:
+                        pname = str(pr.get("name") or "")
+                        if pname == pref or pname.startswith(pref):
+                            target_idx = pr.get("index")
+                            break
+                    if target_idx is not None:
+                        break
+                if target_idx is None:
+                    for pr in enum_p:
+                        if pr.get("name") != "off" and pr.get("index") is not None:
+                            target_idx = pr.get("index")
+                            break
+
+            if target_idx is not None and target_idx != cur_idx:
+                try:
+                    subprocess.run(
+                        ["wpctl", "set-profile", str(dev_id), str(target_idx)],
+                        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                        timeout=2.0,
+                    )
+                except Exception:
+                    pass
 
     def _apply_bt_node_gain(self, node_id: str, gain: float):
         """Unlock PipeWire bluez_input internal volume (often attenuated to ~0.22 by AVRCP)
@@ -271,10 +354,18 @@ class AudioSpectrumService:
         return ids
 
     def _route_watchdog_loop(self):
-        """Verify incoming bluez_input.* A2DP streams are linked and unlocked at full gain."""
+        """Verify incoming bluez_input.* A2DP streams match audio_stream_enabled (Speaker vs Controller Only)."""
         env = _pw_env()
         while self.running:
             try:
+                with self.lock:
+                    stream_on = self.audio_stream_enabled
+                    prof_dirty = self._profile_dirty
+                    self._profile_dirty = False
+
+                if prof_dirty or not stream_on:
+                    self._sync_bluez_card_profile(stream_on)
+
                 p = subprocess.run(
                     ["pw-link", "-io"],
                     env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -286,7 +377,7 @@ class AudioSpectrumService:
                     alsa_in = [ln for ln in lines if "codec_mach_sound_card0" in ln and ":playback_" in ln]
                     if not alsa_in:
                         alsa_in = [ln for ln in lines if ln.startswith("alsa_output.") and ":playback_" in ln]
-                    if bt_out and alsa_in:
+                    if stream_on and bt_out and alsa_in:
                         with self.lock:
                             self.audio_linked = True
                         for bport in bt_out:
@@ -299,11 +390,19 @@ class AudioSpectrumService:
                                         timeout=1.5,
                                     )
                     else:
+                        if not stream_on and bt_out and alsa_in:
+                            for bport in bt_out:
+                                for aport in alsa_in:
+                                    subprocess.run(
+                                        ["pw-link", "-d", bport, aport],
+                                        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        timeout=1.0,
+                                    )
                         with self.lock:
                             self.audio_linked = False
 
-                # Keep every active bluez_input stream unlocked (volume=1.0) & boosted!
-                bt_ids = self._find_bt_stream_ids(env)
+                # Keep every active bluez_input stream unlocked (volume=1.0) & boosted when stream_on!
+                bt_ids = self._find_bt_stream_ids(env) if stream_on else []
                 if bt_ids:
                     with self.lock:
                         gain = self.amp_gain

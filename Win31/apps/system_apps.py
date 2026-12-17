@@ -260,7 +260,7 @@ class DosPromptApp(Win31App):
             self.kernel.destroy_window(self.hwnd)
             return
         elif low == "ver":
-            self.out_lines.append("MS-DOS 6.22 / Windows 3.1 KRNL386 Enhanced Mode")
+            self.out_lines.append("DOS 6.22 / Win3.1.Clone KRNL386 Enhanced Mode")
         elif low == "help":
             self.out_lines.extend([
                 "Built-in: VER, MEM, TASKS, DIR, CLS, START <APP>, EXIT",

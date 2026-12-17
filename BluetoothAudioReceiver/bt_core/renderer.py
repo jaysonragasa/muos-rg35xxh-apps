@@ -10,6 +10,7 @@ from bt_core.constants import SCREEN_H, SCREEN_W
 sdl = ctypes.CDLL("libSDL2-2.0.so.0")
 ttf = ctypes.CDLL("libSDL2_ttf-2.0.so.0")
 gfx = ctypes.CDLL("libSDL2_gfx-1.0.so.0")
+img = ctypes.CDLL("libSDL2_image-2.0.so.0")
 
 
 class SDL_Color(ctypes.Structure):
@@ -86,6 +87,12 @@ ttf.TTF_SizeUTF8.argtypes = [
 ttf.TTF_RenderUTF8_Blended.argtypes = [ctypes.c_void_p, ctypes.c_char_p, SDL_Color]
 ttf.TTF_RenderUTF8_Blended.restype = ctypes.c_void_p
 
+img.IMG_Init.argtypes = [ctypes.c_int]
+img.IMG_Init.restype = ctypes.c_int
+img.IMG_Quit.restype = None
+img.IMG_LoadTexture.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+img.IMG_LoadTexture.restype = ctypes.c_void_p
+
 gfx.filledCircleRGBA.argtypes = [
     ctypes.c_void_p, ctypes.c_int16, ctypes.c_int16, ctypes.c_int16,
     ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8,
@@ -138,6 +145,7 @@ class BtRenderer:
     def __init__(self):
         sdl.SDL_Init(0x20 | 0x200)  # VIDEO | JOYSTICK
         ttf.TTF_Init()
+        img.IMG_Init(1 | 2 | 8)  # JPG | PNG | WEBP
         self.win = sdl.SDL_CreateWindow(
             b"Bluetooth Audio Receiver", 0, 0, SCREEN_W, SCREEN_H, 0x00000004
         )
@@ -163,6 +171,8 @@ class BtRenderer:
         self._measure_cache: dict[tuple[int, str], tuple[int, int]] = {}
         self._text_cache: OrderedDict[tuple[int, str, tuple[int, int, int]], tuple[int, int, int]] = OrderedDict()
         self._text_cache_cap = 220
+        self._img_cache: OrderedDict[str, int] = OrderedDict()
+        self._img_cache_cap = 16
 
     def _set_blend(self, mode: int):
         if self._blend_mode != mode:
@@ -321,6 +331,29 @@ class BtRenderer:
         r.x, r.y, r.w, r.h = dx, dy, tw, th
         sdl.SDL_RenderCopy(self.ren, tex, None, ctypes.byref(r))
 
+    def draw_image(self, path: str, x: int, y: int, w: int, h: int) -> bool:
+        """Blit a cached image texture (JPG/PNG/WEBP) using reused SDL_Rect."""
+        if not path or w <= 0 or h <= 0:
+            return False
+        tex = self._img_cache.get(path)
+        if tex is not None:
+            self._img_cache.move_to_end(path)
+        else:
+            if not os.path.isfile(path):
+                return False
+            tex = img.IMG_LoadTexture(self.ren, path.encode("utf-8", "ignore"))
+            if not tex:
+                return False
+            self._img_cache[path] = tex
+            while len(self._img_cache) > self._img_cache_cap:
+                _, old_tex = self._img_cache.popitem(last=False)
+                if old_tex:
+                    sdl.SDL_DestroyTexture(old_tex)
+        r = self._rect
+        r.x, r.y, r.w, r.h = int(x), int(y), int(w), int(h)
+        sdl.SDL_RenderCopy(self.ren, tex, None, ctypes.byref(r))
+        return True
+
     def present(self):
         sdl.SDL_RenderPresent(self.ren)
 
@@ -331,6 +364,13 @@ class BtRenderer:
             except Exception:
                 pass
         self._text_cache.clear()
+        for _, tex in list(self._img_cache.items()):
+            try:
+                if tex:
+                    sdl.SDL_DestroyTexture(tex)
+            except Exception:
+                pass
+        self._img_cache.clear()
         for f in self._fonts:
             if f:
                 try:
@@ -341,5 +381,6 @@ class BtRenderer:
             sdl.SDL_DestroyRenderer(self.ren)
         if self.win:
             sdl.SDL_DestroyWindow(self.win)
+        img.IMG_Quit()
         ttf.TTF_Quit()
         sdl.SDL_Quit()
