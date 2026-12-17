@@ -1,4 +1,4 @@
-# muos-rg35xxh-apps
+# MuOS Applications for Anbernic RG35XX H
 
 A collection of native Python / SDL2 / OpenGL ES2 applications built for the **Anbernic RG35XX H** running **MustardOS (muOS)** (`640×480`, ARM64 / Mali-G31).
 
