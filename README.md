@@ -109,14 +109,23 @@ Zero-flicker Mali-G31 OpenGL ES 2.0 5v5 tactical first-person shooter on a Dust2
 
 ---
 
+### 12. Sea Simulator (`SeaSim/`)
+Realistic top-down pixel ocean simulation running natively on the Mali-G31 GPU via OpenGL ES 2.0 (60 FPS @ 640×480): multi-pass domain-warped diagonal swells, lacy cellular Voronoi sea-foam webbing, subsurface turquoise bubble scattering, swirling ocean eddies, interactive Left-Stick water wake & `[A]` ripple splashes, `[Hold X]` whirlpool vortices, `[Y]` rogue swell surges, **5 Sea Biomes** (*Deep Pacific*, *Stormy Atlantic*, *Tropical Lagoon*, *Golden Sunset*, *Bioluminescent Night*), selectable **Pixel Scale (`1x Native` .. `4x Chunky Pixel`)**, auto-hiding HUD, and procedural ambient ocean surf audio (`[SELECT]`).
+
+| Deep Pacific (1x Native 640×480) | Crisp Pixel Mode (2x 320×240) |
+| :---: | :---: |
+| ![Sea Simulator Deep Pacific](screenshots/sea_simulator.png) | ![Sea Simulator 2x Pixel Mode](screenshots/sea_simulator_pixel.png) |
+
+---
+
 ## Deploying to Your Anbernic
 
 ### Option 1: Install `.muxapp` Packages via muOS Archive Manager (Recommended)
-1. Download any individual `.muxapp` package (or all 11 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
+1. Download any individual `.muxapp` package (or all 12 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
 2. Copy the `.muxapp` file(s) to `/mnt/mmc/ARCHIVE/` on your SD card (via SD card reader or SFTP).
 3. On your Anbernic, open **Applications → Archive Manager** and select each `.muxapp` to install directly into `/mnt/mmc/MUOS/application/`.
 
-To build all 11 `.muxapp` packages locally from source:
+To build all 12 `.muxapp` packages locally from source:
 ```powershell
 python build_muxapps.py
 ```
@@ -132,4 +141,4 @@ python Win8/deploy.py
 
 ## Architecture & Standards
 
-All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).
+All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `sea_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).

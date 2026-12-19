@@ -238,6 +238,26 @@ APP_SPECS = [
         "extra": [],
         "exec_files": {"mux_launch.sh", "cs3d.py"},
     },
+    {
+        "slug": "sea-simulator",
+        "title": "Sea Simulator",
+        "archive": "Sea_Simulator.muxapp",
+        "muos_name": "Sea Simulator",
+        "src_dir": "SeaSim",
+        "screenshot": "sea_simulator.png",
+        "summary": (
+            "Realistic top-down pixel ocean simulation powered by a Mali-G31 OpenGL ES 2.0 fluid "
+            "fragment shader (60 FPS @ 640x480) with domain-warped diagonal ocean swells, lacy "
+            "Voronoi cellular sea-foam webs, subsurface turquoise scattering, drifting eddies, "
+            "interactive joystick ripples & whirlpool vortices, 5 Sea Biomes (Deep Pacific, Stormy "
+            "Atlantic, Tropical Lagoon, Golden Sunset, Bioluminescent Night), selectable Pixel Scale "
+            "(1x Native..4x Chunky Pixel), and soothing procedural ambient surf audio."
+        ),
+        "files": ["sea_sim.py", "mux_launch.sh"],
+        "pkg_dirs": ["sea_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "sea_sim.py"},
+    },
 ]
 
 

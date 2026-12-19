@@ -21,6 +21,7 @@ dist/
 *.log
 *.part
 *.tmp
+sea_noise_lut_*.bin
 
 # Local-only apps (kept on local disk, excluded from GitHub)
 RomDownloader/
