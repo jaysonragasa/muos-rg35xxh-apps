@@ -15,15 +15,18 @@ if APP_DIR not in sys.path:
 from bt_core.audio_fft import (
     AudioSpectrumService,
     VolumeController,
+    clear_idle_flag,
     read_battery,
     read_brightness,
     set_brightness,
+    set_idle_inhibit,
 )
 from bt_core.avrcp_service import AvrcpMediaService
 from bt_core.bt_service import BluetoothService
 from bt_core.cover_art import CoverArtService
 from bt_core.constants import (
     AMP_PRESETS,
+    AUTO_SCREEN_OFF_PRESETS,
     BTN_A,
     BTN_B,
     BTN_F,
@@ -41,6 +44,7 @@ from bt_core.constants import (
     C_BT_BLUE,
     C_SPOTIFY,
     C_TEXT_SUB,
+    IS_IDLE_PATH,
     SPEAKER_PRESETS,
     STATE_PATH,
 )
@@ -56,6 +60,7 @@ class BluetoothReceiverApp:
         self.joy = sdl.SDL_JoystickOpen(0) if sdl.SDL_NumJoysticks() > 0 else None
 
         self.amp_idx = int(self.cfg.get("amp_idx", 2)) % len(AMP_PRESETS)  # Default: 1.6x (+4 dB)
+        self.screen_off_idx = int(self.cfg.get("screen_off_idx", 1)) % len(AUTO_SCREEN_OFF_PRESETS)  # Default: 1 min
         self.audio_stream_enabled = bool(self.cfg.get("audio_stream_enabled", True))
         self.bt = BluetoothService(alias=self.cfg.get("alias", SPEAKER_PRESETS[0]))
         self.avrcp = AvrcpMediaService()
@@ -75,6 +80,7 @@ class BluetoothReceiverApp:
         self.saved_brightness = 75
         self.drawer_sel = 0
         self.dpad_prev = (0, 0)
+        self._axis_last: dict[int, int] = {}
 
         self.smooth_bands = [0.0] * AudioSpectrumService.NUM_BANDS
         self.peak_bands = [0.0] * AudioSpectrumService.NUM_BANDS
@@ -86,7 +92,10 @@ class BluetoothReceiverApp:
         self.flash_until = 0.0
         self.battery = read_battery()
         self._last_batt_ts = time.time()
+        self.last_input_ts = time.time()
+        self._last_inhibit_ts = 0.0
 
+        set_idle_inhibit(True)
         self.bt.start()
 
     def _load_cfg(self) -> dict:
@@ -103,6 +112,7 @@ class BluetoothReceiverApp:
             "alias": self.bt.alias,
             "vis_idx": self.vis_idx,
             "amp_idx": self.amp_idx,
+            "screen_off_idx": self.screen_off_idx,
             "audio_stream_enabled": self.audio_stream_enabled,
             "keep_background": self.keep_background,
         }
@@ -125,11 +135,15 @@ class BluetoothReceiverApp:
     def _enter_pocket(self):
         self.saved_brightness = max(15, read_brightness())
         self.mode = "pocket"
+        self.audio.set_fft_paused(True)
         set_brightness(0)
 
     def _exit_pocket(self):
         self.mode = "main"
+        self.last_input_ts = time.time()
+        clear_idle_flag()
         set_brightness(self.saved_brightness)
+        self.audio.set_fft_paused(False)
         self._show_toast("Screen awake", 1.2)
 
     def _build_drawer_rows(self, bt_snap: dict) -> list[dict]:
@@ -155,6 +169,14 @@ class BluetoothReceiverApp:
             "label": "Bluetooth Amp Boost (Preamp)",
             "value": f"{amp_lbl} ({amp_db})",
             "color": C_AMBER if amp_gain >= 2.0 else C_SPOTIFY,
+        })
+        so_sec, so_lbl = AUTO_SCREEN_OFF_PRESETS[self.screen_off_idx]
+        rows.append({
+            "kind": "setting",
+            "id": "screen_off",
+            "label": "Auto Screen Off (Battery Saver)",
+            "value": so_lbl,
+            "color": C_SPOTIFY if so_sec > 0 else C_TEXT_SUB,
         })
         rows.append({
             "kind": "setting",
@@ -218,6 +240,11 @@ class BluetoothReceiverApp:
                         self._toggle_audio_stream()
                     elif sid == "amp":
                         self._step_amp(1)
+                    elif sid == "screen_off":
+                        self.screen_off_idx = (self.screen_off_idx + 1) % len(AUTO_SCREEN_OFF_PRESETS)
+                        self._save_cfg()
+                        _, so_lbl = AUTO_SCREEN_OFF_PRESETS[self.screen_off_idx]
+                        self._show_toast(f"Auto Screen Off: {so_lbl}", 1.6)
                     elif sid == "alias":
                         cur = bt_snap["alias"]
                         idx = SPEAKER_PRESETS.index(cur) if cur in SPEAKER_PRESETS else -1
@@ -336,7 +363,18 @@ class BluetoothReceiverApp:
                 self.running = False
             elif etype == 0x603:  # SDL_JOYBUTTONDOWN
                 btn = int(ev.raw[12])
+                if btn not in (BTN_VOL_UP, BTN_VOL_DOWN):
+                    self.last_input_ts = time.time()
                 self._handle_button(btn, bt_snap)
+            elif etype == 0x600:  # SDL_JOYAXISMOTION (wake screen on intentional stick push)
+                axis = int(ev.raw[12])
+                val = int.from_bytes(ev.raw[16:18], "little", signed=True)
+                prev = self._axis_last.get(axis)
+                self._axis_last[axis] = val
+                if prev is not None and abs(val - prev) > 12000:
+                    self.last_input_ts = time.time()
+                    if self.mode == "pocket":
+                        self._exit_pocket()
 
         if self.joy:
             hat = sdl.SDL_JoystickGetHat(self.joy, 0)
@@ -344,6 +382,7 @@ class BluetoothReceiverApp:
             dy = -1 if (hat & 1) else (1 if (hat & 4) else 0)
             cur = (dx, dy)
             if cur != (0, 0) and cur != self.dpad_prev:
+                self.last_input_ts = time.time()
                 self._handle_dpad(dx, dy, bt_snap)
             self.dpad_prev = cur
 
@@ -390,7 +429,20 @@ class BluetoothReceiverApp:
                 if now - self._last_batt_ts > 15.0:
                     self.battery = read_battery()
                     self._last_batt_ts = now
+                if now - self._last_inhibit_ts > 1.5:
+                    # Keep muOS idle_inhibit=1 so muhotkey never mutes audio or sleeps mid-song!
+                    set_idle_inhibit(True)
+                    if self.mode == "pocket" and os.path.exists(IS_IDLE_PATH):
+                        clear_idle_flag()
+                        set_brightness(0)
+                    self._last_inhibit_ts = now
                 self.vol.refresh()
+
+                # Battery-saving Auto Screen-Off (Pocket Mode): screen OFF, audio keeps playing!
+                if self.mode == "main" and bt_snap["phase"] == "ready":
+                    so_sec = AUTO_SCREEN_OFF_PRESETS[self.screen_off_idx][0]
+                    if so_sec > 0 and (now - self.last_input_ts) >= so_sec:
+                        self._enter_pocket()
 
                 media_snap = self.avrcp.snapshot()
                 cover_path = self.cover_art.get_cover_path(
@@ -419,7 +471,7 @@ class BluetoothReceiverApp:
 
                 if self.mode == "pocket":
                     render_pocket_view(self.gfx, bt_snap, media_snap, self.vol.volume, self.battery)
-                    target_dt = 0.25  # 4 FPS in pocket mode
+                    target_dt = 0.50  # 2 FPS in screen-off Pocket Mode for maximum battery life
                 elif self.mode == "devices":
                     render_devices_drawer(self.gfx, ui_state, bt_snap)
                     target_dt = 0.033  # 30 FPS
@@ -437,6 +489,7 @@ class BluetoothReceiverApp:
         finally:
             if self.mode == "pocket":
                 set_brightness(self.saved_brightness)
+            set_idle_inhibit(False)
             if not self.keep_background:
                 self.vol.clamp_safe()
             self._save_cfg()

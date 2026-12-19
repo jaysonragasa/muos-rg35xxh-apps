@@ -11,6 +11,8 @@ BT_DAEMON_BIN = "/usr/libexec/bluetooth/bluetoothd"
 BT_UART_DEV = "/dev/ttyS1"
 BRIGHT_SCRIPT = "/opt/muos/script/device/bright.sh"
 BRIGHT_CONF = "/opt/muos/config/settings/general/brightness"
+IDLE_INHIBIT_PATH = "/opt/muos/config/system/idle_inhibit"
+IS_IDLE_PATH = "/tmp/is_idle"
 BATTERY_PATH = "/sys/class/power_supply/axp2202-battery/capacity"
 
 SCREEN_W = 640
@@ -72,6 +74,15 @@ AMP_PRESETS = [
     (2.0, "2.0x", "+6 dB"),
     (2.5, "2.5x", "+8 dB"),
     (3.2, "3.2x", "+10 dB"),
+]
+
+# Auto screen-off (Pocket Mode) idle timeouts in seconds (0 = manual [START] only)
+AUTO_SCREEN_OFF_PRESETS = [
+    (30,  "30 sec"),
+    (60,  "1 min"),
+    (120, "2 min"),
+    (300, "5 min"),
+    (0,   "Off (Manual)"),
 ]
 
 A2DP_SINK_UUID = "0000110b-0000-1000-8000-00805f9b34fb"

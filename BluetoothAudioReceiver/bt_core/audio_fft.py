@@ -11,7 +11,13 @@ import subprocess
 import threading
 import time
 
-from bt_core.constants import BATTERY_PATH, BRIGHT_CONF, BRIGHT_SCRIPT
+from bt_core.constants import (
+    BATTERY_PATH,
+    BRIGHT_CONF,
+    BRIGHT_SCRIPT,
+    IDLE_INHIBIT_PATH,
+    IS_IDLE_PATH,
+)
 
 UUID_A2DP_SOURCE = "0000110a-0000-1000-8000-00805f9b34fb"
 UUID_AVRCP_TARGET = "0000110c-0000-1000-8000-00805f9b34fb"
@@ -80,6 +86,25 @@ def set_brightness(val: int):
         pass
 
 
+def set_idle_inhibit(active: bool):
+    """Set muOS system/idle_inhibit ('1' = INHIBIT_BOTH) so muhotkey does not dim/mute
+    or suspend audio while Bluetooth Speaker / Pocket Mode is active."""
+    try:
+        if os.path.exists(IDLE_INHIBIT_PATH):
+            with open(IDLE_INHIBIT_PATH, "w", encoding="utf-8") as f:
+                f.write("1" if active else "0")
+    except OSError:
+        pass
+
+
+def clear_idle_flag():
+    try:
+        if os.path.exists(IS_IDLE_PATH):
+            os.unlink(IS_IDLE_PATH)
+    except OSError:
+        pass
+
+
 class VolumeController:
     """Thread-safe PipeWire speaker volume (0-150% w/ soft boost) & mute controller via wpctl."""
 
@@ -88,6 +113,7 @@ class VolumeController:
     def __init__(self):
         self.volume = 70
         self.muted = False
+        self.user_muted = False
         self._last_poll = 0.0
         self.refresh()
 
@@ -109,13 +135,23 @@ class VolumeController:
                 m = re.search(r"Volume:\s*([0-9.]+)", p.stdout)
                 if m:
                     self.volume = max(0, min(self.MAX_VOL, int(round(float(m.group(1)) * 100))))
-                self.muted = "[MUTED]" in p.stdout
+                is_muted = "[MUTED]" in p.stdout
+                # Guard against muOS idle_mute silencing Bluetooth playback on screen dim!
+                if is_muted and not self.user_muted:
+                    subprocess.Popen(
+                        ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"],
+                        env=_pw_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    )
+                    self.muted = False
+                else:
+                    self.muted = is_muted
         except Exception:
             pass
 
     def step(self, delta_pct: int) -> int:
         self.volume = max(0, min(self.MAX_VOL, self.volume + delta_pct))
         self.muted = False
+        self.user_muted = False
         try:
             subprocess.Popen(
                 ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"],
@@ -143,9 +179,10 @@ class VolumeController:
 
     def toggle_mute(self) -> bool:
         self.muted = not self.muted
+        self.user_muted = self.muted
         try:
             subprocess.Popen(
-                ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
+                ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if self.muted else "0"],
                 env=_pw_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         except Exception:
@@ -173,6 +210,7 @@ class AudioSpectrumService:
         self.last_audio_ts = 0.0
         self.audio_linked = False
         self.audio_stream_enabled = bool(audio_stream_enabled)
+        self.fft_paused = False
         self.amp_gain = float(amp_gain)
         self._last_bt_node_id = ""
         self._amp_dirty = True
@@ -244,6 +282,18 @@ class AudioSpectrumService:
             enabled = self.audio_stream_enabled
         if nid and enabled:
             threading.Thread(target=self._apply_bt_node_gain, args=(nid, self.amp_gain), daemon=True).start()
+
+    def set_fft_paused(self, paused: bool):
+        """Pause/resume pw-record FFT spectrum capture (e.g. during Pocket Screen-Off mode)
+        to minimize CPU/battery usage while PipeWire continues streaming Bluetooth audio."""
+        with self.lock:
+            self.fft_paused = bool(paused)
+            if paused:
+                self.rms_level = 0.0
+                self.raw_bands = [0.0] * self.NUM_BANDS
+                self.waveform = [0.0] * self.WAVE_LEN
+        if paused:
+            self._stop_capture_proc()
 
     def set_audio_stream_enabled(self, enabled: bool):
         """Toggle between A2DP Speaker mode (ON) and Media Controller Only mode (OFF).
@@ -534,11 +584,19 @@ class AudioSpectrumService:
         wave_agc = 0.25
 
         while self.running:
+            with self.lock:
+                skip_fft = self.fft_paused or (not self.audio_stream_enabled)
+            if skip_fft:
+                self._stop_capture_proc()
+                time.sleep(0.25)
+                continue
             if not self._start_capture_proc():
                 time.sleep(1.0)
                 continue
             stdout = self.proc.stdout
             while self.running and self.proc and stdout:
+                if self.fft_paused or (not self.audio_stream_enabled):
+                    break
                 raw = self._read_exact(stdout, chunk_bytes)
                 if len(raw) < chunk_bytes:
                     break
