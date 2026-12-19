@@ -15,6 +15,7 @@ LOCAL_DIR = os.path.dirname(os.path.abspath(__file__))
 REMOTE_DIR = "/mnt/mmc/MUOS/application/Sea Simulator"
 
 ROOT_FILES = ["sea_sim.py", "mux_launch.sh"]
+BIN_FILES = ["coast_terrain_v2.bin.z"]
 PKG_DIRS = ["sea_core"]
 
 
@@ -26,6 +27,11 @@ def upload_text_lf(sftp, local_path: str, remote_path: str, mode: int = 0o644):
     sftp.chmod(remote_path, mode)
 
 
+def upload_bin(sftp, local_path: str, remote_path: str, mode: int = 0o644):
+    sftp.put(local_path, remote_path)
+    sftp.chmod(remote_path, mode)
+
+
 def main():
     print(f"Deploying Sea Simulator -> {USER}@{HOST}:{REMOTE_DIR}")
     ssh = paramiko.SSHClient()
@@ -33,8 +39,10 @@ def main():
     ssh.connect(HOST, username=USER, password=PASS, timeout=15)
 
     mkdir_cmd = f'mkdir -p "{REMOTE_DIR}" ' + " ".join(f'"{REMOTE_DIR}/{d}"' for d in PKG_DIRS)
-    mkdir_cmd += f' && rm -f "{REMOTE_DIR}/sea_noise_lut_v1.bin" && rm -rf "{REMOTE_DIR}/__pycache__" ' + " ".join(
-        f'"{REMOTE_DIR}/{d}/__pycache__"' for d in PKG_DIRS
+    mkdir_cmd += (
+        f' && rm -f "{REMOTE_DIR}/sea_noise_lut_v1.bin" "{REMOTE_DIR}/coast_terrain_v1.bin"'
+        f' "{REMOTE_DIR}/coast_terrain_v2.bin" && rm -rf "{REMOTE_DIR}/__pycache__" '
+        + " ".join(f'"{REMOTE_DIR}/{d}/__pycache__"' for d in PKG_DIRS)
     )
     _, out, _ = ssh.exec_command(mkdir_cmd)
     out.channel.recv_exit_status()
@@ -50,6 +58,13 @@ def main():
         print(f"  + {fn}")
         if fn.endswith(".py"):
             py_targets.append(rp)
+
+    for fn in BIN_FILES:
+        lp = os.path.join(LOCAL_DIR, fn)
+        if os.path.isfile(lp):
+            rp = posixpath.join(REMOTE_DIR, fn)
+            upload_bin(sftp, lp, rp, 0o644)
+            print(f"  + {fn}")
 
     for pkg in PKG_DIRS:
         for lp in sorted(glob.glob(os.path.join(LOCAL_DIR, pkg, "*.py"))):

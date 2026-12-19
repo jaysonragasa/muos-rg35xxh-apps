@@ -6,8 +6,10 @@ from collections import OrderedDict
 import ctypes
 import os
 
+from sea_core.coast_terrain import COAST_H, COAST_W, build_or_load_coast_maps
 from sea_core.constants import MAX_EDDIES, MAX_RIPPLES, SCREEN_H, SCREEN_W
 from sea_core.shaders import (
+    COAST_FRAG_SRC,
     HUD_FRAG_SRC,
     HUD_VERT_SRC,
     LUT_SIZE,
@@ -158,6 +160,8 @@ GL_SRC_ALPHA          = 0x0302
 GL_ONE_MINUS_SRC_ALPHA = 0x0303
 GL_TEXTURE_2D         = 0x0DE1
 GL_TEXTURE0           = 0x84C0
+GL_TEXTURE1           = 0x84C1
+GL_TEXTURE2           = 0x84C2
 GL_RGBA               = 0x1908
 GL_TEXTURE_MIN_FILTER = 0x2801
 GL_TEXTURE_MAG_FILTER = 0x2800
@@ -254,29 +258,13 @@ class SeaGLEngine:
         self._fonts = [self.f_h1, self.f_body, self.f_micro]
         self._text_cache: OrderedDict[tuple[int, str], tuple[int, int, int]] = OrderedDict()
 
-        # Compile Ocean & HUD shader programs
+        # Compile Ocean, Coastal Cove & HUD shader programs
         self.ocean_prog = _link_program(OCEAN_VERT_SRC, OCEAN_FRAG_SRC)
+        self.coast_prog = _link_program(OCEAN_VERT_SRC, COAST_FRAG_SRC)
         self.hud_prog = _link_program(HUD_VERT_SRC, HUD_FRAG_SRC)
 
-        # Cache Ocean shader locations
-        self.a_ocean_pos = gles.glGetAttribLocation(self.ocean_prog, b"a_pos")
-        self.u_noise_tex = gles.glGetUniformLocation(self.ocean_prog, b"u_noise_tex")
-        self.u_res = gles.glGetUniformLocation(self.ocean_prog, b"u_res")
-        self.u_time = gles.glGetUniformLocation(self.ocean_prog, b"u_time")
-        self.u_chop = gles.glGetUniformLocation(self.ocean_prog, b"u_chop")
-        self.u_rogue = gles.glGetUniformLocation(self.ocean_prog, b"u_rogue")
-        self.u_pixel_scale = gles.glGetUniformLocation(self.ocean_prog, b"u_pixel_scale")
-        self.u_foam_bias = gles.glGetUniformLocation(self.ocean_prog, b"u_foam_bias")
-        self.u_biolum = gles.glGetUniformLocation(self.ocean_prog, b"u_biolum")
-        self.u_col_deep = gles.glGetUniformLocation(self.ocean_prog, b"u_col_deep")
-        self.u_col_mid = gles.glGetUniformLocation(self.ocean_prog, b"u_col_mid")
-        self.u_col_sub = gles.glGetUniformLocation(self.ocean_prog, b"u_col_sub")
-        self.u_col_foam = gles.glGetUniformLocation(self.ocean_prog, b"u_col_foam")
-        self.u_col_spec = gles.glGetUniformLocation(self.ocean_prog, b"u_col_spec")
-        self.u_sun_dir = gles.glGetUniformLocation(self.ocean_prog, b"u_sun_dir")
-        self.u_eddies = gles.glGetUniformLocation(self.ocean_prog, b"u_eddies")
-        self.u_ripples = gles.glGetUniformLocation(self.ocean_prog, b"u_ripples")
-        self.u_cursor = gles.glGetUniformLocation(self.ocean_prog, b"u_cursor")
+        self._ocean_u = self._cache_sea_uniforms(self.ocean_prog, is_coast=False)
+        self._coast_u = self._cache_sea_uniforms(self.coast_prog, is_coast=True)
 
         # Cache HUD shader locations
         self.a_hud_pos = gles.glGetAttribLocation(self.hud_prog, b"a_pos")
@@ -304,10 +292,13 @@ class SeaGLEngine:
         self._eddy_arr = (ctypes.c_float * (MAX_EDDIES * 4))()
         self._ripple_arr = (ctypes.c_float * (MAX_RIPPLES * 4))()
 
-        # Upload seamless 128x128 RGBA Ocean Noise & Voronoi Foam LUT texture
-        tex_id = ctypes.c_uint(0)
-        gles.glGenTextures(1, ctypes.byref(tex_id))
-        self.noise_tex = tex_id.value
+        # Upload seamless 128x128 RGBA Ocean Noise LUT + 320x240 Coastal Cove Terrain Maps
+        tex_ids = (ctypes.c_uint * 3)()
+        gles.glGenTextures(3, tex_ids)
+        self.noise_tex = tex_ids[0]
+        self.land_col_tex = tex_ids[1]
+        self.land_msk_tex = tex_ids[2]
+
         lut_bytes = build_or_load_noise_lut()
         gles.glBindTexture(GL_TEXTURE_2D, self.noise_tex)
         gles.glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -320,56 +311,109 @@ class SeaGLEngine:
             GL_RGBA, GL_UNSIGNED_BYTE, lut_bytes,
         )
 
+        coast_col_b, coast_msk_b = build_or_load_coast_maps()
+        for tid, raw_b in ((self.land_col_tex, coast_col_b), (self.land_msk_tex, coast_msk_b)):
+            gles.glBindTexture(GL_TEXTURE_2D, tid)
+            gles.glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
+            gles.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+            gles.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+            gles.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+            gles.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+            gles.glTexImage2D(
+                GL_TEXTURE_2D, 0, GL_RGBA, COAST_W, COAST_H, 0,
+                GL_RGBA, GL_UNSIGNED_BYTE, raw_b,
+            )
+
         gles.glViewport(0, 0, SCREEN_W, SCREEN_H)
         gles.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
+    def _cache_sea_uniforms(self, prog: int, is_coast: bool) -> dict:
+        u = {
+            "a_pos": gles.glGetAttribLocation(prog, b"a_pos"),
+            "u_noise_tex": gles.glGetUniformLocation(prog, b"u_noise_tex"),
+            "u_res": gles.glGetUniformLocation(prog, b"u_res"),
+            "u_time": gles.glGetUniformLocation(prog, b"u_time"),
+            "u_chop": gles.glGetUniformLocation(prog, b"u_chop"),
+            "u_rogue": gles.glGetUniformLocation(prog, b"u_rogue"),
+            "u_pixel_scale": gles.glGetUniformLocation(prog, b"u_pixel_scale"),
+            "u_foam_bias": gles.glGetUniformLocation(prog, b"u_foam_bias"),
+            "u_biolum": gles.glGetUniformLocation(prog, b"u_biolum"),
+            "u_col_deep": gles.glGetUniformLocation(prog, b"u_col_deep"),
+            "u_col_mid": gles.glGetUniformLocation(prog, b"u_col_mid"),
+            "u_col_sub": gles.glGetUniformLocation(prog, b"u_col_sub"),
+            "u_col_foam": gles.glGetUniformLocation(prog, b"u_col_foam"),
+            "u_col_spec": gles.glGetUniformLocation(prog, b"u_col_spec"),
+            "u_sun_dir": gles.glGetUniformLocation(prog, b"u_sun_dir"),
+            "u_eddies": gles.glGetUniformLocation(prog, b"u_eddies"),
+            "u_ripples": gles.glGetUniformLocation(prog, b"u_ripples"),
+            "u_cursor": gles.glGetUniformLocation(prog, b"u_cursor"),
+        }
+        if is_coast:
+            u["u_land_col"] = gles.glGetUniformLocation(prog, b"u_land_col")
+            u["u_land_mask"] = gles.glGetUniformLocation(prog, b"u_land_mask")
+            u["u_land_tint"] = gles.glGetUniformLocation(prog, b"u_land_tint")
+        return u
+
     def render_ocean(self, sim, theme, pixel_scale: float):
-        """Render one full 640x480 top-down ocean frame on Mali-G31."""
+        """Render one full 640x480 top-down Coastal Cove or Open-Ocean frame on Mali-G31."""
         # Always clear Mali-G31 tile buffer every frame (thermal & artifact safety!)
         gles.glClearColor(theme.col_deep[0], theme.col_deep[1], theme.col_deep[2], 1.0)
         gles.glClear(GL_COLOR_BUFFER_BIT)
         gles.glDisable(GL_BLEND)
 
-        gles.glUseProgram(self.ocean_prog)
+        is_coast = bool(getattr(theme, "coast_mode", False))
+        prog = self.coast_prog if is_coast else self.ocean_prog
+        u = self._coast_u if is_coast else self._ocean_u
+
+        gles.glUseProgram(prog)
         gles.glActiveTexture(GL_TEXTURE0)
         gles.glBindTexture(GL_TEXTURE_2D, self.noise_tex)
-        gles.glUniform1i(self.u_noise_tex, 0)
+        gles.glUniform1i(u["u_noise_tex"], 0)
+        if is_coast:
+            gles.glActiveTexture(GL_TEXTURE1)
+            gles.glBindTexture(GL_TEXTURE_2D, self.land_col_tex)
+            gles.glUniform1i(u["u_land_col"], 1)
+            gles.glActiveTexture(GL_TEXTURE2)
+            gles.glBindTexture(GL_TEXTURE_2D, self.land_msk_tex)
+            gles.glUniform1i(u["u_land_mask"], 2)
+            gles.glUniform3f(u["u_land_tint"], *theme.land_tint)
+            gles.glActiveTexture(GL_TEXTURE0)
 
-        gles.glUniform2f(self.u_res, float(SCREEN_W), float(SCREEN_H))
-        gles.glUniform1f(self.u_time, float(sim.t))
-        gles.glUniform1f(self.u_chop, float(sim.chop))
-        gles.glUniform1f(self.u_rogue, float(sim.rogue_energy))
-        gles.glUniform1f(self.u_pixel_scale, float(pixel_scale))
-        gles.glUniform1f(self.u_foam_bias, float(theme.foam_bias))
-        gles.glUniform1f(self.u_biolum, float(theme.biolum))
+        gles.glUniform2f(u["u_res"], float(SCREEN_W), float(SCREEN_H))
+        gles.glUniform1f(u["u_time"], float(sim.t))
+        gles.glUniform1f(u["u_chop"], float(sim.chop))
+        gles.glUniform1f(u["u_rogue"], float(sim.rogue_energy))
+        gles.glUniform1f(u["u_pixel_scale"], float(pixel_scale))
+        gles.glUniform1f(u["u_foam_bias"], float(theme.foam_bias))
+        gles.glUniform1f(u["u_biolum"], float(theme.biolum))
 
-        gles.glUniform3f(self.u_col_deep, *theme.col_deep)
-        gles.glUniform3f(self.u_col_mid, *theme.col_mid)
-        gles.glUniform3f(self.u_col_sub, *theme.col_sub)
-        gles.glUniform3f(self.u_col_foam, *theme.col_foam)
-        gles.glUniform3f(self.u_col_spec, *theme.col_spec)
-        gles.glUniform3f(self.u_sun_dir, *theme.sun_dir)
+        gles.glUniform3f(u["u_col_deep"], *theme.col_deep)
+        gles.glUniform3f(u["u_col_mid"], *theme.col_mid)
+        gles.glUniform3f(u["u_col_sub"], *theme.col_sub)
+        gles.glUniform3f(u["u_col_foam"], *theme.col_foam)
+        gles.glUniform3f(u["u_col_spec"], *theme.col_spec)
+        gles.glUniform3f(u["u_sun_dir"], *theme.sun_dir)
 
         ea = self._eddy_arr
         for i, e in enumerate(sim.eddies):
             b = i * 4
             ea[b], ea[b + 1], ea[b + 2], ea[b + 3] = e[0], e[1], e[2], e[3]
-        gles.glUniform4fv(self.u_eddies, MAX_EDDIES, ea)
+        gles.glUniform4fv(u["u_eddies"], MAX_EDDIES, ea)
 
         ra = self._ripple_arr
         for i, rp in enumerate(sim.ripples):
             b = i * 4
             ra[b], ra[b + 1], ra[b + 2], ra[b + 3] = rp[0], rp[1], rp[2], rp[3]
-        gles.glUniform4fv(self.u_ripples, MAX_RIPPLES, ra)
+        gles.glUniform4fv(u["u_ripples"], MAX_RIPPLES, ra)
 
         cur_a = max(0.0, min(1.0, 1.0 - max(0.0, sim.cur_idle_t - 1.2))) if sim.cur_active else 0.0
-        gles.glUniform3f(self.u_cursor, float(sim.cur_x), float(sim.cur_y), float(cur_a))
+        gles.glUniform3f(u["u_cursor"], float(sim.cur_x), float(sim.cur_y), float(cur_a))
 
         gles.glBindBuffer(GL_ARRAY_BUFFER, self.quad_vbo)
-        gles.glEnableVertexAttribArray(self.a_ocean_pos)
-        gles.glVertexAttribPointer(self.a_ocean_pos, 2, GL_FLOAT, 0, 8, ctypes.c_void_p(0))
+        gles.glEnableVertexAttribArray(u["a_pos"])
+        gles.glVertexAttribPointer(u["a_pos"], 2, GL_FLOAT, 0, 8, ctypes.c_void_p(0))
         gles.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-        gles.glDisableVertexAttribArray(self.a_ocean_pos)
+        gles.glDisableVertexAttribArray(u["a_pos"])
 
     # ---- Lightweight 2D HUD Pass ----
     def begin_hud(self):
@@ -463,12 +507,12 @@ class SeaGLEngine:
             t_del = ctypes.c_uint(tex)
             gles.glDeleteTextures(1, ctypes.byref(t_del))
         self._text_cache.clear()
-        if self.noise_tex:
-            t_del = ctypes.c_uint(self.noise_tex)
-            gles.glDeleteTextures(1, ctypes.byref(t_del))
+        tex_del = (ctypes.c_uint * 3)(self.noise_tex, self.land_col_tex, self.land_msk_tex)
+        gles.glDeleteTextures(3, tex_del)
         vbos = (ctypes.c_uint * 2)(self.quad_vbo, self.hud_vbo)
         gles.glDeleteBuffers(2, vbos)
         gles.glDeleteProgram(self.ocean_prog)
+        gles.glDeleteProgram(self.coast_prog)
         gles.glDeleteProgram(self.hud_prog)
         for f in self._fonts:
             if f:

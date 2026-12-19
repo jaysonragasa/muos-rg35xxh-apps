@@ -7,7 +7,7 @@ Controls:
   [A]                : Splash ripple ring at cursor
   Hold [X]           : Stir a swirling whirlpool eddy
   [Y]                : Trigger rolling rogue swell surge
-  [L1/R1] or [L/R]   : Switch Sea Biome (Deep Pacific, Stormy Atlantic, Tropical, Sunset, Bioluminescent)
+  [L1/R1] or [L/R]   : Switch Sea Scene (Tropical/Sunset/Biolum Cove, Deep Pacific, Stormy Atlantic, Biolum Sea)
   [D-Pad Up/Down]    : Adjust Wave Intensity / Chop (20%..100%)
   [L2/R2]            : Cycle Pixel Scale (1x Native 640x480 .. 4x Chunky Pixel)
   [SELECT]           : Toggle Ambient Ocean Surf Audio ON/OFF
@@ -53,7 +53,7 @@ class SeaSimulatorApp:
     def __init__(self):
         self.cfg = self._load_cfg()
         self.themes = SeaThemeRegistry.all_themes()
-        saved_tid = self.cfg.get("theme_id", "deep_pacific")
+        saved_tid = self.cfg.get("theme_id", "tropical_cove")
         self.theme_idx = next((i for i, th in enumerate(self.themes) if th.theme_id == saved_tid), 0)
         self.pixel_idx = int(self.cfg.get("pixel_idx", 0)) % len(PIXEL_SCALES)
         self.audio_on = bool(self.cfg.get("audio_on", True))

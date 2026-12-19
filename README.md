@@ -110,11 +110,15 @@ Zero-flicker Mali-G31 OpenGL ES 2.0 5v5 tactical first-person shooter on a Dust2
 ---
 
 ### 12. Sea Simulator (`SeaSim/`)
-Realistic top-down pixel ocean simulation running natively on the Mali-G31 GPU via OpenGL ES 2.0 (60 FPS @ 640×480): multi-pass domain-warped diagonal swells, lacy cellular Voronoi sea-foam webbing, subsurface turquoise bubble scattering, swirling ocean eddies, interactive Left-Stick water wake & `[A]` ripple splashes, `[Hold X]` whirlpool vortices, `[Y]` rogue swell surges, **5 Sea Biomes** (*Deep Pacific*, *Stormy Atlantic*, *Tropical Lagoon*, *Golden Sunset*, *Bioluminescent Night*), selectable **Pixel Scale (`1x Native` .. `4x Chunky Pixel`)**, auto-hiding HUD, and procedural ambient ocean surf audio (`[SELECT]`).
+Realistic top-down **Coastal Cove** & **Open Ocean** pixel simulation running natively on the Mali-G31 GPU via OpenGL ES 2.0 (60 FPS @ 640×480, `2.4 ms/frame`): deep sapphire reef troughs transitioning into electric-cyan shallows, billowing crashing whitewater surf, scalloped advancing/receding glassy beach swash tongues, glistening darkened wet sand, warm apricot-cream beach sand with 3D weathered coastal boulders & craggy limestone cliffs, ocean-breeze swaying tropical jungle canopy, interactive Left-Stick water wake & `[A]` ripple splashes, `[Hold X]` whirlpool vortices, `[Y]` rogue swell surges, **6 Sea Scenes** (*Tropical Cove*, *Sunset Cove*, *Bioluminescent Cove*, *Deep Pacific*, *Stormy Atlantic*, *Bioluminescent Sea*), selectable **Pixel Scale (`1x Native` .. `4x Chunky Pixel`)**, auto-hiding HUD, and procedural ambient ocean surf audio (`[SELECT]`).
 
-| Deep Pacific (1x Native 640×480) | Crisp Pixel Mode (2x 320×240) |
+| Tropical Cove (1x Native 640×480) | Tropical Cove (2x Crisp Pixel Mode) |
 | :---: | :---: |
-| ![Sea Simulator Deep Pacific](screenshots/sea_simulator.png) | ![Sea Simulator 2x Pixel Mode](screenshots/sea_simulator_pixel.png) |
+| ![Sea Simulator Tropical Cove](screenshots/sea_simulator_cove.png) | ![Sea Simulator Tropical Cove 2x Pixel](screenshots/sea_simulator_cove_pixel.png) |
+
+| Bioluminescent Cove (Midnight Surf) | Deep Pacific Open Ocean (1x Native) |
+| :---: | :---: |
+| ![Sea Simulator Bioluminescent Cove](screenshots/sea_simulator_biolum_cove.png) | ![Sea Simulator Deep Pacific](screenshots/sea_simulator.png) |
 
 ---
 

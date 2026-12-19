@@ -22,6 +22,7 @@ dist/
 *.part
 *.tmp
 sea_noise_lut_*.bin
+coast_terrain_*.bin
 
 # Local-only apps (kept on local disk, excluded from GitHub)
 RomDownloader/
