@@ -90,6 +90,10 @@ class RadioInputMixin:
                     self.cycle_visualizer(dx)
                 elif act == "sleep":
                     self.cycle_sleep_timer()
+                elif act == "bg_audio":
+                    self.bg_audio_on_quit = not self.bg_audio_on_quit
+                    self._save_state()
+                    self.show_toast(f"Background Playback: {'ON' if self.bg_audio_on_quit else 'OFF'}")
 
     def on_button(self, btn: int):
         # Any button wakes up Pocket Mode (screen-off listening) without triggering action
@@ -375,6 +379,10 @@ class RadioInputMixin:
                     self.enter_coverflow()
                 elif act == "collapse_all":
                     self.toggle_collapse_all_groups()
+                elif act == "bg_audio":
+                    self.bg_audio_on_quit = not self.bg_audio_on_quit
+                    self._save_state()
+                    self.show_toast(f"Background Playback: {'ON' if self.bg_audio_on_quit else 'OFF'}")
                 elif act == "pocket":
                     self.view = "player"
                     self.set_screen_off(True)

@@ -33,8 +33,93 @@ class RadioEngine:
         self._manual_stop = False
         self._load_gen = 0
         self.retry_count = 0
+        self.reattached = False
+        self._last_now_write = 0.0
 
-        self._start_mpv()
+        if not self._attach_existing_mpv():
+            self._start_mpv()
+
+    def _observe_props(self):
+        for obs_id, prop in enumerate([
+            "metadata", "media-title", "audio-codec-name",
+            "audio-bitrate", "core-idle", "paused-for-cache", "pause",
+        ], start=1):
+            self._send(["observe_property", obs_id, prop])
+
+    def _write_now_json(self, force: bool = False):
+        now = time.time()
+        if not force and (now - self._last_now_write) < 0.35:
+            return
+        self._last_now_write = now
+        with self.lock:
+            ch = self.current
+            title = (ch.get("title") or ch.get("name") or "Earth Radio") if isinstance(ch, dict) else ""
+            place = ""
+            if isinstance(ch, dict):
+                place = " • ".join(p for p in [ch.get("city") or ch.get("place"), ch.get("country")] if p)
+            payload = {
+                "channel": ch,
+                "station_name": title,
+                "freq": place,
+                "state": self.state,
+                "icy_title": self.icy_title,
+                "codec": self.codec,
+                "bitrate": self.bitrate_kbps,
+                "ts": now,
+            }
+        try:
+            tmp = EARTH_NOW_PATH + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f)
+            os.replace(tmp, EARTH_NOW_PATH)
+        except OSError:
+            pass
+
+    def _attach_existing_mpv(self) -> bool:
+        if not os.path.exists(MPV_SOCK_PATH):
+            return False
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(0.5)
+            s.connect(MPV_SOCK_PATH)
+            s.sendall((json.dumps({"command": ["get_property", "pause"], "request_id": 998}) + "\n").encode())
+            resp = s.recv(4096)
+            if not resp:
+                s.close()
+                return False
+            paused_val = False
+            for ln in resp.split(b"\n"):
+                if not ln.strip():
+                    continue
+                try:
+                    m = json.loads(ln.decode("utf-8", "ignore"))
+                    if m.get("request_id") == 998:
+                        paused_val = bool(m.get("data"))
+                except Exception:
+                    pass
+            self.sock = s
+            self.proc = None
+            self.reattached = True
+        except Exception:
+            return False
+
+        try:
+            if os.path.isfile(EARTH_NOW_PATH):
+                with open(EARTH_NOW_PATH, "r", encoding="utf-8") as f:
+                    saved = json.load(f)
+                with self.lock:
+                    self.current = saved.get("channel")
+                    self.icy_title = saved.get("icy_title", "")
+                    self.codec = saved.get("codec", "")
+                    self.bitrate_kbps = int(saved.get("bitrate", 0) or 0)
+                    if self.current:
+                        self.state = "paused" if paused_val else (saved.get("state") or "playing")
+        except Exception:
+            pass
+
+        self._observe_props()
+        threading.Thread(target=self._ipc_loop, daemon=True).start()
+        return True
 
     def _start_mpv(self):
         self._stop_mpv_proc()
@@ -57,7 +142,8 @@ class RadioEngine:
         env["PIPEWIRE_RUNTIME_DIR"] = "/var/run"
         try:
             self.proc = subprocess.Popen(
-                cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True,
             )
         except Exception as exc:
             with self.lock:
@@ -81,12 +167,7 @@ class RadioEngine:
                 self.error_msg = str(exc)
             return
 
-        for obs_id, prop in enumerate([
-            "metadata", "media-title", "audio-codec-name",
-            "audio-bitrate", "core-idle", "paused-for-cache", "pause",
-        ], start=1):
-            self._send(["observe_property", obs_id, prop])
-
+        self._observe_props()
         threading.Thread(target=self._ipc_loop, daemon=True).start()
 
     def _stop_mpv_proc(self):
@@ -121,7 +202,10 @@ class RadioEngine:
             pass
 
     def play(self, channel: dict, is_retry: bool = False):
-        if self.proc is None or self.proc.poll() is not None or self.sock is None:
+        if self.sock is None:
+            if not self._attach_existing_mpv():
+                self._start_mpv()
+        elif self.proc is not None and self.proc.poll() is not None:
             self._start_mpv()
         with self.lock:
             self.current = channel
@@ -139,6 +223,7 @@ class RadioEngine:
             return
         self._send(["set_property", "pause", False])
         self._send(["loadfile", url, "replace"])
+        self._write_now_json(force=True)
 
     def toggle_pause(self):
         with self.lock:
@@ -153,6 +238,7 @@ class RadioEngine:
                 self.state = "playing"
         elif cur:
             self.play(cur)
+        self._write_now_json(force=True)
 
     def stop(self):
         with self.lock:
@@ -160,6 +246,7 @@ class RadioEngine:
             self.state = "stopped"
             self.icy_title = ""
         self._send(["stop"])
+        self._write_now_json(force=True)
 
     def _ipc_loop(self):
         buf = b""
@@ -253,6 +340,11 @@ class RadioEngine:
                         self.state = "error"
                         self.error_msg = "Stream offline — press R1 for next"
 
+        if ev in ("playback-restart", "end-file") or (
+            ev == "property-change" and msg.get("name") in ("metadata", "media-title", "pause", "core-idle")
+        ):
+            self._write_now_json()
+
     def snapshot(self) -> dict:
         with self.lock:
             return {
@@ -264,8 +356,30 @@ class RadioEngine:
                 "error_msg": self.error_msg,
             }
 
-    def shutdown(self):
+    def shutdown(self, keep_bg: bool = False):
         self.running = False
+        with self.lock:
+            is_active = self.state in ("playing", "buffering", "connecting", "paused") and self.current is not None
+        if keep_bg and is_active and self.sock is not None:
+            self._write_now_json(force=True)
+            try:
+                with open(EARTH_BG_FLAG, "w", encoding="utf-8") as f:
+                    f.write("1\n")
+            except OSError:
+                pass
+            try:
+                self.sock.close()
+            except Exception:
+                pass
+            self.sock = None
+            return
+
+        for p in (EARTH_BG_FLAG, EARTH_NOW_PATH):
+            try:
+                if os.path.exists(p):
+                    os.unlink(p)
+            except OSError:
+                pass
         self._stop_mpv_proc()
         if os.path.exists(MPV_SOCK_PATH):
             try:

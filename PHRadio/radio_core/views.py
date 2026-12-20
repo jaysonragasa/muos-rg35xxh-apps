@@ -1235,6 +1235,7 @@ class RadioViewsMixin:
         if GROUP_MODES[self.group_idx][0] != "none":
             opts.append(("collapse_all", "Collapse / Expand All Groups", "Toggle all group sections in the ALL tab"))
         opts.extend([
+            ("bg_audio", f"Background Playback: {'ON' if self.bg_audio_on_quit else 'OFF'}", "Keep radio playing when switching apps or exiting"),
             ("pocket", "Pocket Mode (Turn Screen Off)", "Keep audio playing, press any key to wake"),
             ("sleep", sleep_lbl, "Auto-stop playback after countdown"),
             ("random", "Surprise Me! (Random Station)", "Tune into a random Philippine station"),

@@ -259,6 +259,29 @@ APP_SPECS = [
         "extra": [],
         "exec_files": {"mux_launch.sh", "sea_sim.py"},
     },
+    {
+        "slug": "task-switcher",
+        "title": "Task Switcher",
+        "archive": "Task_Switcher.muxapp",
+        "muos_name": "Task Switcher",
+        "src_dir": "TaskSwitcher",
+        "screenshot": "task_switcher.png",
+        "summary": (
+            "System-wide ALT+TAB Task Switcher & Background Audio Manager for muOS: press MENU+R1 "
+            "anywhere to bring up a 60 FPS SDL2 card carousel with live screen thumbnails, MRU app "
+            "switching, Quick Launch drawer, and live Play/Pause + background playback support for "
+            "PH Radio, Earth Radio, and Bluetooth Audio Receiver (plus MENU+Y instant media pause)."
+        ),
+        "extra_note": (
+            "> **Global Hotkey Router:** Run `python TaskSwitcher/install_switcher.py` once from your PC "
+            "to safely add the reversible ALT+TAB router hook to `/opt/muos/script/mux/frontend.sh` "
+            "(coexists cleanly with MuOS Live Tiles Dual-Boot and supports `--uninstall`)."
+        ),
+        "files": ["switcher_ui.py", "task_daemon.py", "mux_launch.sh"],
+        "pkg_dirs": ["switcher_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "switcher_ui.py", "task_daemon.py"},
+    },
 ]
 
 

@@ -405,8 +405,16 @@ class BluetoothReceiverApp:
         def _stop(_sig, _frame):
             self.running = False
 
+        def _sig_alttab(_sig, _frame):
+            self._bg_yield = True
+            self.running = False
+
+        self._bg_yield = False
+        self._last_now_ts = 0.0
         signal.signal(signal.SIGTERM, _stop)
         signal.signal(signal.SIGINT, _stop)
+        if hasattr(signal, "SIGUSR1"):
+            signal.signal(signal.SIGUSR1, _sig_alttab)
 
         t0 = time.time()
         last_t = t0
@@ -445,6 +453,9 @@ class BluetoothReceiverApp:
                         self._enter_pocket()
 
                 media_snap = self.avrcp.snapshot()
+                if now - self._last_now_ts > 1.2:
+                    self._last_now_ts = now
+                    self._publish_alttab_status(bt_snap, media_snap)
                 cover_path = self.cover_art.get_cover_path(
                     media_snap["title"], media_snap["artist"], media_snap["album"]
                 ) if bt_snap["connected_mac"] and media_snap["title"] else None
@@ -487,19 +498,74 @@ class BluetoothReceiverApp:
                 if elapsed < target_dt:
                     time.sleep(target_dt - elapsed)
         finally:
+            keep_bg = bool(self.keep_background or getattr(self, "_bg_yield", False))
+            if keep_bg:
+                self._capture_alttab_thumb()
+            else:
+                try:
+                    if os.path.isfile("/tmp/bt_audio_now.json"):
+                        os.remove("/tmp/bt_audio_now.json")
+                except OSError:
+                    pass
             if self.mode == "pocket":
                 set_brightness(self.saved_brightness)
             set_idle_inhibit(False)
-            if not self.keep_background:
+            if not keep_bg:
                 self.vol.clamp_safe()
             self._save_cfg()
             self.audio.shutdown()
             self.cover_art.shutdown()
             self.avrcp.shutdown()
-            self.bt.shutdown(keep_background=self.keep_background)
+            self.bt.shutdown(keep_background=keep_bg)
             if self.joy:
                 sdl.SDL_JoystickClose(self.joy)
             self.gfx.shutdown()
+
+    def _publish_alttab_status(self, bt_snap: dict, media_snap: dict):
+        try:
+            payload = {
+                "connected": bool(bt_snap.get("connected_mac")),
+                "device": bt_snap.get("connected_name", ""),
+                "title": media_snap.get("title", ""),
+                "artist": media_snap.get("artist", ""),
+                "status": media_snap.get("status", ""),
+                "player_path": getattr(self.avrcp, "player_path", "") or "",
+                "speaker_on": bool(self.audio_stream_enabled),
+                "ts": time.time(),
+            }
+            tmp = "/tmp/bt_audio_now.json.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f)
+            os.replace(tmp, "/tmp/bt_audio_now.json")
+        except Exception:
+            pass
+
+    def _capture_alttab_thumb(self):
+        try:
+            os.makedirs("/tmp/alttab", exist_ok=True)
+            thumb = "/tmp/alttab/thumb_bt_audio.bmp"
+            SDL_PIXELFORMAT_RGB24 = 0x17101803
+            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
+            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
+            sdl.SDL_RenderReadPixels.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int]
+            sdl.SDL_RenderReadPixels.restype = ctypes.c_int
+            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
+            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
+            class _SH(ctypes.Structure):
+                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
+            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 24, SDL_PIXELFORMAT_RGB24)
+            if surf:
+                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
+                if sdl.SDL_RenderReadPixels(self.gfx.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
+                    tmp = thumb + ".tmp"
+                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
+                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
+                        os.replace(tmp, thumb)
+                sdl.SDL_FreeSurface(surf)
+        except Exception:
+            pass
 
 
 def main():

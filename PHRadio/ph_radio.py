@@ -13,6 +13,7 @@ Modular SOLID orchestrator delegating to radio_core/ package:
 """
 
 import collections
+import ctypes
 import json
 import os
 import signal
@@ -64,6 +65,8 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
         self.sort_idx = 0
         self.group_idx = 0
         self.vis_idx = 0
+        self.bg_audio_on_quit = True
+        self._bg_yield = False
         self.collapsed_groups = set()
 
         self._load_catalog()
@@ -141,8 +144,10 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
 
         self._rebuild_list()
 
-        # Highlight last played station on startup if present
-        if self.last_station_id and self.last_station_id in self.stations_by_id:
+        # If re-attaching to a live background stream (via ALT+TAB or re-launch), restore exact UI session!
+        if self.engine.reattached and self._restore_bg_session():
+            self.show_toast("Resumed Background Playback", 1.8)
+        elif self.last_station_id and self.last_station_id in self.stations_by_id:
             for idx, st in enumerate(self.list_items):
                 if isinstance(st, dict) and st.get("id") == self.last_station_id:
                     self.sel_idx = idx
@@ -184,6 +189,7 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 if code == vm:
                     self.vis_idx = i
                     break
+            self.bg_audio_on_quit = bool(st.get("bg_audio_on_quit", True))
         except Exception:
             pass
 
@@ -197,6 +203,7 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 "sort_default_v2": True,
                 "group_mode": GROUP_MODES[self.group_idx][0],
                 "vis_mode": VIS_MODES[self.vis_idx][0],
+                "bg_audio_on_quit": self.bg_audio_on_quit,
             }
             tmp = STATE_PATH + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
@@ -253,6 +260,82 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
         self.draw_toast()
         sdl.SDL_RenderPresent(self.rend)
 
+    def _save_bg_session(self):
+        try:
+            os.makedirs(os.path.dirname(PH_SESSION_PATH), exist_ok=True)
+            sess = {
+                "view": self.view if self.view in ("browser", "player", "coverflow") else "player",
+                "tab_idx": self.tab_idx,
+                "sel_idx": self.sel_idx,
+                "scroll_idx": self.scroll_idx,
+                "cf_idx": self.cf_idx,
+                "cf_group_idx": self.cf_group_idx,
+                "cf_return_view": self.cf_return_view,
+            }
+            tmp = PH_SESSION_PATH + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(sess, f)
+            os.replace(tmp, PH_SESSION_PATH)
+        except Exception:
+            pass
+
+    def _restore_bg_session(self) -> bool:
+        try:
+            if not os.path.isfile(PH_SESSION_PATH):
+                if self.engine.snapshot().get("station"):
+                    self.view = "player"
+                    return True
+                return False
+            with open(PH_SESSION_PATH, "r", encoding="utf-8") as f:
+                sess = json.load(f)
+            self.tab_idx = int(sess.get("tab_idx", 0)) % len(TABS)
+            self._rebuild_list()
+            if self.list_items:
+                self.sel_idx = max(0, min(len(self.list_items) - 1, int(sess.get("sel_idx", 0))))
+                self.scroll_idx = max(0, int(sess.get("scroll_idx", 0)))
+                self._ensure_visible()
+            target_view = sess.get("view", "player")
+            if target_view == "coverflow":
+                self.enter_coverflow()
+                self.cf_group_idx = max(0, min(max(0, len(self.cf_groups) - 1), int(sess.get("cf_group_idx", 0))))
+                _, lst = self._cf_current_group()
+                if lst:
+                    self.cf_idx = max(0, min(len(lst) - 1, int(sess.get("cf_idx", 0))))
+                    self.cf_pos = float(self.cf_idx)
+            elif target_view == "player" and self.engine.snapshot().get("station"):
+                self.view = "player"
+            else:
+                self.view = "browser"
+            return True
+        except Exception:
+            return False
+
+    def _capture_alttab_thumb(self):
+        try:
+            os.makedirs(os.path.dirname(PH_THUMB_PATH), exist_ok=True)
+            SDL_PIXELFORMAT_RGB24 = 0x17101803
+            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
+            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
+            sdl.SDL_RenderReadPixels.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int]
+            sdl.SDL_RenderReadPixels.restype = ctypes.c_int
+            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
+            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
+            class _SH(ctypes.Structure):
+                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
+            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 24, SDL_PIXELFORMAT_RGB24)
+            if surf:
+                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
+                if sdl.SDL_RenderReadPixels(self.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
+                    tmp = PH_THUMB_PATH + ".tmp"
+                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
+                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
+                        os.replace(tmp, PH_THUMB_PATH)
+                sdl.SDL_FreeSurface(surf)
+        except Exception:
+            pass
+
     # -----------------------------------------------------------------------
     # Main Loop & Clean Teardown
     # -----------------------------------------------------------------------
@@ -260,8 +343,14 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
         def _sig_handler(_signum, _frame):
             self.running = False
 
+        def _sig_alttab(_signum, _frame):
+            self._bg_yield = True
+            self.running = False
+
         signal.signal(signal.SIGTERM, _sig_handler)
         signal.signal(signal.SIGINT, _sig_handler)
+        if hasattr(signal, "SIGUSR1"):
+            signal.signal(signal.SIGUSR1, _sig_alttab)
 
         try:
             while self.running:
@@ -279,9 +368,13 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
     def cleanup(self):
         if self.screen_off:
             set_screen_backlight(True, self.saved_brightness)
+        keep_bg = bool(self._bg_yield or self.bg_audio_on_quit)
+        self._capture_alttab_thumb()
+        if keep_bg:
+            self._save_bg_session()
         self._save_state()
         self.analyzer.shutdown()
-        self.engine.shutdown()
+        self.engine.shutdown(keep_bg=keep_bg)
         self.logos.shutdown()
         for _, (tex, _, _) in list(self.text_cache.items()):
             sdl.SDL_DestroyTexture(tex)

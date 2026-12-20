@@ -48,7 +48,7 @@ Windows 11 Dark Fluent UI with expandable Left Folder Tree, USB/stick mouse + `B
 ---
 
 ### 4. Earth Radio (`RadioGarden/`)
-3D OpenGL ES2 globe (Vector Continent Outlines & Satellite styles), 12,845 glowing city beacons, deep zoom, World Tour random station jumper, live FFT spectrum analyzer, and mpv streaming.
+3D OpenGL ES2 globe (Vector Continent Outlines & Satellite styles), 12,845 glowing city beacons, deep zoom, World Tour random station jumper, live FFT spectrum analyzer, and seamless background `mpv` streaming with zero-gap ALT+TAB Task Switcher re-attach.
 
 | Vector Continent Outlines | Satellite World Tour |
 | :---: | :---: |
@@ -57,7 +57,7 @@ Windows 11 Dark Fluent UI with expandable Left Folder Tree, USB/stick mouse + `B
 ---
 
 ### 5. PH Radio (`PHRadio/`)
-Philippine online radio, podcasts, and Top 40 player with live Winamp / Bar / Sine-Wave FFT visualizers, full-screen Apple-style Cover-Flow, favorites, and Pocket Mode.
+Philippine online radio, podcasts, and Top 40 player with live Winamp / Bar / Sine-Wave FFT visualizers, full-screen Apple-style Cover-Flow, favorites, Pocket Mode, and **seamless Background Playback** (keeps `mpv` playing with zero audio interruption when switching apps via ALT+TAB or returning to muOS, and re-attaches live when reopened).
 
 | Live Winamp FFT Spectrum | Full-Screen Cover-Flow |
 | :---: | :---: |
@@ -122,14 +122,23 @@ Realistic top-down **Coastal Cove** & **Open Ocean** pixel simulation running na
 
 ---
 
+### 13. ALT+TAB Task Switcher (`TaskSwitcher/`)
+System-wide **ALT+TAB Task Switcher & Background Audio Manager** for muOS (`640×480`, 60 FPS SDL2): press **`MENU + R1`** anywhere (configurable: `MENU+R1`, `MENU+L1`, `MENU+SELECT`, `SELECT+R1`) to open a smooth card carousel of your open & recent apps with live screen thumbnails, MRU app switching, a **Quick Launch Drawer (`[SELECT]`)** for all installed apps and muOS menus, a **Live Background Audio Bar** with instant `[Y]` Play/Pause (plus global **`MENU + Y`** Play/Pause without even switching apps!), `[X]` app closing, and RetroArch double-tap safety. Works seamlessly across both **stock MustardOS** and **MuOS Live Tiles** with zero-gap background audio handoff for **PH Radio**, **Earth Radio**, and **Bluetooth Audio Receiver**.
+
+> **Global Hotkey Router Note:** Run `python TaskSwitcher/install_switcher.py` once from your PC to safely install the reversible ALT+TAB router hook into `/opt/muos/script/mux/frontend.sh` (coexists cleanly with MuOS Live Tiles Dual-Boot, validates with `sh -n`, and supports `--uninstall`).
+
+![ALT+TAB Task Switcher](screenshots/task_switcher.png)
+
+---
+
 ## Deploying to Your Anbernic
 
 ### Option 1: Install `.muxapp` Packages via muOS Archive Manager (Recommended)
-1. Download any individual `.muxapp` package (or all 12 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
+1. Download any individual `.muxapp` package (or all 13 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
 2. Copy the `.muxapp` file(s) to `/mnt/mmc/ARCHIVE/` on your SD card (via SD card reader or SFTP).
 3. On your Anbernic, open **Applications → Archive Manager** and select each `.muxapp` to install directly into `/mnt/mmc/MUOS/application/`.
 
-To build all 12 `.muxapp` packages locally from source:
+To build all 13 `.muxapp` packages locally from source:
 ```powershell
 python build_muxapps.py
 ```
@@ -145,4 +154,4 @@ python Win8/deploy.py
 
 ## Architecture & Standards
 
-All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `sea_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).
+All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `sea_core/`, `switcher_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).

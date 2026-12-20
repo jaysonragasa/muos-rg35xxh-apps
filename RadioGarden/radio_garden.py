@@ -196,10 +196,19 @@ class RadioGardenApp(GeoNavMixin, GlobeRendererMixin, EarthRadioInputMixin):
     # -----------------------------------------------------------------------
 
     def run(self):
+        self._bg_yield = False
+
         def _sig(_s, _f):
             self.running = False
+
+        def _sig_alttab(_s, _f):
+            self._bg_yield = True
+            self.running = False
+
         signal.signal(signal.SIGTERM, _sig)
         signal.signal(signal.SIGINT, _sig)
+        if hasattr(signal, "SIGUSR1"):
+            signal.signal(signal.SIGUSR1, _sig_alttab)
 
         last_t = time.time()
         try:
@@ -220,7 +229,7 @@ class RadioGardenApp(GeoNavMixin, GlobeRendererMixin, EarthRadioInputMixin):
             set_screen_backlight(True, self.saved_brightness)
         self._save_state()
         self.fft.shutdown()
-        self.engine.shutdown()
+        self.engine.shutdown(keep_bg=bool(getattr(self, "_bg_yield", False)))
         for _, (tex, _, _) in list(self.text_cache.items()):
             t_arr = (ctypes.c_uint * 1)(tex)
             gles.glDeleteTextures(1, t_arr)

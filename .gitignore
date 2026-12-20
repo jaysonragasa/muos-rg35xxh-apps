@@ -11,6 +11,8 @@ wifi_profiles.json
 user_state.json
 win31_ini.json
 boot_manager.enabled
+daemon.enabled
+switcher_config.json
 custom_sites.json
 
 # Runtime caches & logs
