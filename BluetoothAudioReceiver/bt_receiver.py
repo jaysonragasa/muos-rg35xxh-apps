@@ -507,6 +507,13 @@ class BluetoothReceiverApp:
                         os.remove("/tmp/bt_audio_now.json")
                 except OSError:
                     pass
+            # Flush all 3 Mali-G31 KMSDRM swapchain buffers to black before releasing DRM master!
+            if self.gfx and self.gfx.rend:
+                sdl.SDL_SetRenderDrawBlendMode(self.gfx.rend, 0)
+                sdl.SDL_SetRenderDrawColor(self.gfx.rend, 0, 0, 0, 255)
+                for _ in range(3):
+                    sdl.SDL_RenderClear(self.gfx.rend)
+                    sdl.SDL_RenderPresent(self.gfx.rend)
             if self.mode == "pocket":
                 set_brightness(self.saved_brightness)
             set_idle_inhibit(False)

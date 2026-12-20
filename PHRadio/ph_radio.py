@@ -389,6 +389,13 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 ttf.TTF_CloseFont(f)
         img.IMG_Quit()
         ttf.TTF_Quit()
+        # Flush all 3 Mali-G31 KMSDRM swapchain buffers to black so zero PH Radio pixels leak into next app!
+        if self.rend:
+            sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+            sdl.SDL_SetRenderDrawColor(self.rend, 0, 0, 0, 255)
+            for _ in range(3):
+                sdl.SDL_RenderClear(self.rend)
+                sdl.SDL_RenderPresent(self.rend)
         sdl.SDL_DestroyRenderer(self.rend)
         sdl.SDL_DestroyWindow(self.win)
         sdl.SDL_Quit()

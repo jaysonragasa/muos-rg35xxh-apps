@@ -156,18 +156,40 @@ def inspect_foreground_app() -> dict | None:
 
 
 def yield_foreground_process(fg: dict) -> bool:
-    """Ask the foreground app cleanly to release the display (SIGUSR1 for bg-aware apps, SIGTERM otherwise)."""
+    """
+    Ask the foreground app cleanly to release the display.
+    - Background-aware apps (PH Radio, Earth Radio, BT Audio): SIGUSR1 (keeps audio alive!)
+    - Stock muOS frontend (muxfrontend): SIGTERM + wait + touch /tmp/safe_quit so EXEC_MUX() never hangs!
+    - Other apps: SIGTERM + brief wait for clean DRM release.
+    """
     pid = fg.get("pid")
     if not pid:
         return False
     sig = signal.SIGUSR1 if fg.get("sigusr1") else signal.SIGTERM
     try:
         os.kill(pid, sig)
-        return True
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
         return False
-    except PermissionError:
-        return False
+
+    # Wait up to 1.5s for the foreground process to exit & release KMS/DRM master cleanly
+    deadline = time.time() + 1.5
+    while time.time() < deadline:
+        try:
+            os.kill(pid, 0)
+            time.sleep(0.025)
+        except ProcessLookupError:
+            break
+        except PermissionError:
+            break
+
+    # CRITICAL for muOS EXEC_MUX(): func.sh waits in `while [ ! -f /tmp/safe_quit ]`!
+    if fg.get("kind") == "system":
+        try:
+            with open("/tmp/safe_quit", "w", encoding="utf-8") as f:
+                f.write("1\n")
+        except OSError:
+            pass
+    return True
 
 
 class EvdevComboDetector:

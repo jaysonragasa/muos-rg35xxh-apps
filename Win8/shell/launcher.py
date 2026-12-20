@@ -98,9 +98,64 @@ class AppLauncherMixin:
             else:
                 self.show_toast("Anbernic app launcher not found")
 
+    def _frontend_has_alttab_router(self) -> bool:
+        try:
+            with open("/opt/muos/script/mux/frontend.sh", "r", encoding="utf-8", errors="ignore") as f:
+                return "ALTTAB_ROUTE_START" in f.read()
+        except OSError:
+            return False
+
+    def _record_win8_in_alttab(self):
+        try:
+            import sys
+            ts_dir = "/mnt/mmc/MUOS/application/Task Switcher"
+            if os.path.isdir(ts_dir):
+                if ts_dir not in sys.path:
+                    sys.path.insert(0, ts_dir)
+                from switcher_core.state_store import SwitcherStateStore
+                SwitcherStateStore().record_task(
+                    task_id="app::MuOS Live Tiles",
+                    name="MuOS Live Tiles",
+                    kind="app",
+                    folder="/mnt/mmc/MUOS/application/MuOS Live Tiles",
+                    act="app",
+                    subtitle="Start Screen",
+                    promote_front=True,
+                )
+        except Exception:
+            pass
+
     def _launch_external_muos_app(self, app_info: dict):
-        """Hand off exclusive SDL framebuffer to external Anbernic muOS app, with seamless ALT+TAB routing!"""
+        """
+        Hand off cleanly to an external Anbernic muOS app.
+        When the frontend.sh ALT+TAB router is installed, exit win8.py completely and let
+        frontend.sh launch the app in a fresh Mali-G31 process (prevents libMali in-process
+        EGL/KMSDRM re-init tile corruption & flickering blocks!), returning automatically to
+        a fresh MuOS Live Tiles process on normal app quit.
+        """
         self.save_state()
+        if self._frontend_has_alttab_router():
+            try:
+                self.gfx.capture_bmp("/tmp/alttab/thumb_muos_live_tiles.bmp")
+            except Exception:
+                pass
+            self._record_win8_in_alttab()
+            try:
+                os.makedirs("/tmp/alttab", exist_ok=True)
+                with open("/tmp/alttab/next_act", "w", encoding="utf-8") as f:
+                    f.write("app\n")
+                with open("/tmp/alttab/next_app", "w", encoding="utf-8") as f:
+                    f.write(app_info["folder"].strip() + "\n")
+                # Return back to a fresh Win8 process when external app quits normally via [B]
+                if os.path.basename(app_info["folder"]) != "Task Switcher":
+                    with open("/tmp/win8_return_on_appmenu", "w", encoding="utf-8") as f:
+                        f.write("1\n")
+            except OSError:
+                pass
+            self.running = False
+            return
+
+        # Fallback when running without frontend.sh router hook
         if self.joy:
             sdl.SDL_JoystickClose(self.joy)
             self.joy = None
@@ -109,60 +164,17 @@ class AppLauncherMixin:
         env = os.environ.copy()
         env["XDG_RUNTIME_DIR"] = "/var/run"
         env["PIPEWIRE_RUNTIME_DIR"] = "/var/run"
-
-        cur_folder = app_info["folder"]
-        cur_launcher = app_info["launcher"]
-        cur_name = app_info["name"]
-        switcher_py = "/mnt/mmc/MUOS/application/Task Switcher/switcher_ui.py"
-
-        while True:
-            try:
-                subprocess.run(["sh", cur_launcher], cwd=cur_folder, env=env)
-            except Exception:
-                break
-
-            # If ALT+TAB Task Switcher was triggered (or exited with a switch target), route cleanly!
-            has_trig = os.path.isfile("/tmp/alttab/trigger") and os.path.isfile(switcher_py)
-            if has_trig:
-                try:
-                    subprocess.run(["python3", switcher_py], cwd=os.path.dirname(switcher_py), env=env)
-                except Exception:
-                    break
-            if has_trig or os.path.isfile("/tmp/alttab/next_act"):
-                next_act = ""
-                next_app = ""
-                try:
-                    if os.path.isfile("/tmp/alttab/next_act"):
-                        next_act = open("/tmp/alttab/next_act", "r", encoding="utf-8").read().strip()
-                        os.remove("/tmp/alttab/next_act")
-                    if os.path.isfile("/tmp/alttab/next_app"):
-                        next_app = open("/tmp/alttab/next_app", "r", encoding="utf-8").read().strip()
-                        os.remove("/tmp/alttab/next_app")
-                except OSError:
-                    pass
-
-                if next_act == "app" and next_app:
-                    if os.path.basename(next_app) == "MuOS Live Tiles":
-                        cur_name = "Task Switcher"
-                        break
-                    nxt_launch = os.path.join(next_app, "mux_launch.sh")
-                    if os.path.isfile(nxt_launch):
-                        cur_folder = next_app
-                        cur_launcher = nxt_launch
-                        cur_name = os.path.basename(next_app)
-                        continue
-                elif next_act in ("launcher", "explore", "config", "appmenu"):
-                    # Hand off directly to muOS frontend router!
-                    self.request_muos_action(next_act)
-                    return
-            break
+        try:
+            subprocess.run(["sh", app_info["launcher"]], cwd=app_info["folder"], env=env)
+        except Exception:
+            pass
 
         self.gfx.init_sdl()
         self.joy = sdl.SDL_JoystickOpen(0) if sdl.SDL_NumJoysticks() > 0 else None
         self.joy_axes = sdl.SDL_JoystickNumAxes(self.joy) if self.joy else 0
         self.active_app_id = None
         self.trigger_entrance()
-        self.show_toast(f"Returned from {cur_name}")
+        self.show_toast(f"Returned from {app_info['name']}")
 
     def launch_rom(self, game: dict):
         """Hand off SDL2 cleanly to muOS launch.sh (RetroArch / PortMaster) and return straight to Win8 Games!"""

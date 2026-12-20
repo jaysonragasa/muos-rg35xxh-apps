@@ -260,6 +260,11 @@ class Win8Shell(
 
     def cleanup(self):
         self.screensaver.stop()
+        if os.path.isfile("/tmp/alttab/trigger"):
+            try:
+                self.gfx.capture_bmp("/tmp/alttab/thumb_muos_live_tiles.bmp")
+            except Exception:
+                pass
         self.save_state()
         if self.joy:
             sdl.SDL_JoystickClose(self.joy)

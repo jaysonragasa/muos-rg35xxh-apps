@@ -235,6 +235,12 @@ class MetroGFX:
             b"MuOS Live Tiles", 0x1FFF0000, 0x1FFF0000, SCREEN_W, SCREEN_H, 0x00000004
         )
         self.rend = sdl.SDL_CreateRenderer(self.win, -1, 0x00000002 | 0x00000004)
+        # Scrub all 3 Mali-G31 KMSDRM swapchain buffers clean on startup (zero residual VRAM flicker!)
+        sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+        sdl.SDL_SetRenderDrawColor(self.rend, 0, 0, 0, 255)
+        for _ in range(3):
+            sdl.SDL_RenderClear(self.rend)
+            sdl.SDL_RenderPresent(self.rend)
         sdl.SDL_SetRenderDrawBlendMode(self.rend, 1)
         self._blend_mode = 1
         sdl.SDL_ShowCursor(0)
@@ -289,7 +295,44 @@ class MetroGFX:
             sdl.SDL_SetTextureBlendMode(tex, 1)
         return tex, (pw, ph)
 
+    def capture_bmp(self, path: str) -> bool:
+        """Capture current framebuffer to BMP for ALT+TAB card thumbnail."""
+        if not self.rend or not path:
+            return False
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            SDL_PIXELFORMAT_RGB24 = 0x17101803
+            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
+            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
+            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
+            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
+            class _SH(ctypes.Structure):
+                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
+            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 24, SDL_PIXELFORMAT_RGB24)
+            ok = False
+            if surf:
+                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
+                if sdl.SDL_RenderReadPixels(self.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
+                    tmp = path + ".tmp"
+                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
+                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
+                        os.replace(tmp, path)
+                        ok = True
+                sdl.SDL_FreeSurface(surf)
+            return ok
+        except Exception:
+            return False
+
     def shutdown_sdl(self):
+        if self.rend:
+            # Flush all 3 KMSDRM swapchain buffers to black before releasing DRM master!
+            sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+            sdl.SDL_SetRenderDrawColor(self.rend, 0, 0, 0, 255)
+            for _ in range(3):
+                sdl.SDL_RenderClear(self.rend)
+                sdl.SDL_RenderPresent(self.rend)
         if self.cur_arrow[0]:
             sdl.SDL_DestroyTexture(self.cur_arrow[0])
             self.cur_arrow = (None, (0, 0))
@@ -580,6 +623,7 @@ class MetroGFX:
                 self.draw_line(sx, by + 60, sx + 95, by - 25, (255, 255, 255), 16, thick=2)
         sdl.SDL_SetRenderTarget(self.rend, None)
         sdl.SDL_SetRenderDrawBlendMode(self.rend, 1)
+        self._blend_mode = -1
         self.bg_tex_cache[idx] = tex
         return tex
 

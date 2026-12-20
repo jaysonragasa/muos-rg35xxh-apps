@@ -110,6 +110,12 @@ class SwitcherRenderer:
             b"Task Switcher", 0x1FFF0000, 0x1FFF0000, SCREEN_W, SCREEN_H, 0x00000004
         )
         self.rend = sdl.SDL_CreateRenderer(self.win, -1, 0x00000002 | 0x00000004)
+        # Scrub all 3 Mali-G31 KMSDRM swapchain buffers clean on startup
+        sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+        sdl.SDL_SetRenderDrawColor(self.rend, 0, 0, 0, 255)
+        for _ in range(3):
+            sdl.SDL_RenderClear(self.rend)
+            sdl.SDL_RenderPresent(self.rend)
         sdl.SDL_ShowCursor(0)
 
         fb, fr = _pick_font(FONT_BOLD), _pick_font(FONT_REG)
@@ -265,6 +271,13 @@ class SwitcherRenderer:
         sdl.SDL_RenderPresent(self.rend)
 
     def shutdown(self):
+        # Flush all 3 KMSDRM swapchain buffers to black before releasing DRM master!
+        if self.rend:
+            sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+            sdl.SDL_SetRenderDrawColor(self.rend, 0, 0, 0, 255)
+            for _ in range(3):
+                sdl.SDL_RenderClear(self.rend)
+                sdl.SDL_RenderPresent(self.rend)
         for _, (tex, _, _) in list(self._text_cache.items()):
             sdl.SDL_DestroyTexture(tex)
         self._text_cache.clear()

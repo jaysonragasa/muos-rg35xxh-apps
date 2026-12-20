@@ -40,10 +40,13 @@ fi
 LOOP_ROUTE_HOOK = """\t# ALTTAB_ROUTE_START
 \tALTTAB_DIR="/mnt/mmc/MUOS/application/Task Switcher"
 \tif [ -f /tmp/alttab/trigger ] && [ -f "$ALTTAB_DIR/switcher_ui.py" ]; then
+\t\trm -f /tmp/win8_return_on_appmenu
+\t\tsleep 0.06
 \t\tSETUP_SDL_ENVIRONMENT
 \t\tSET_VAR "system" "foreground_process" "python3"
 \t\tXDG_RUNTIME_DIR="/var/run" PIPEWIRE_RUNTIME_DIR="/var/run" python3 "$ALTTAB_DIR/switcher_ui.py" 2>"$ALTTAB_DIR/switcher_err.log" || true
 \t\tunset SDL_ASSERT SDL_HQ_SCALER SDL_ROTATION SDL_BLITTER_DISABLED
+\t\tsleep 0.05
 \tfi
 \tif [ -s /tmp/alttab/next_act ]; then
 \t\tIFS= read -r ALTTAB_ACT </tmp/alttab/next_act
@@ -54,6 +57,14 @@ LOOP_ROUTE_HOOK = """\t# ALTTAB_ROUTE_START
 \t\t\tprintf '%s\\n' "$ALTTAB_APP" >"$APP_GO"
 \t\tfi
 \t\tprintf '%s\\n' "$ALTTAB_ACT" >"$ACT_GO"
+\t\tsleep 0.05
+\telif [ -f /tmp/win8_return_on_appmenu ] && [ -s "$ACT_GO" ] && [ "$(cat "$ACT_GO")" = "appmenu" ]; then
+\t\trm -f /tmp/win8_return_on_appmenu
+\t\tif [ -f "/mnt/mmc/MUOS/application/MuOS Live Tiles/mux_launch.sh" ]; then
+\t\t\tprintf '%s\\n' "/mnt/mmc/MUOS/application/MuOS Live Tiles" >"$APP_GO"
+\t\t\techo app >"$ACT_GO"
+\t\t\tsleep 0.05
+\t\tfi
 \tfi
 \t# ALTTAB_ROUTE_END
 """
