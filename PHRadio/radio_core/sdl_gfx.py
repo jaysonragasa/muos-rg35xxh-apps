@@ -257,6 +257,11 @@ class RadioGfxMixin:
             b"PH Radio", 0x1FFF0000, 0x1FFF0000, SCREEN_W, SCREEN_H, 0x00000004
         )
         self.rend = sdl.SDL_CreateRenderer(self.win, -1, 0x00000002 | 0x00000004)
+        sdl.SDL_SetRenderDrawBlendMode(self.rend, 0)
+        sdl.SDL_SetRenderDrawColor(self.rend, C_BG[0], C_BG[1], C_BG[2], 255)
+        for _ in range(3):
+            sdl.SDL_RenderClear(self.rend)
+            sdl.SDL_RenderPresent(self.rend)
         sdl.SDL_SetRenderDrawBlendMode(self.rend, 1)
 
         self.joy = sdl.SDL_JoystickOpen(0) if sdl.SDL_NumJoysticks() > 0 else None

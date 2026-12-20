@@ -219,7 +219,10 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
     def render(self):
         if self.screen_off:
             return
-        self.fill_rect(0, 0, SCREEN_W, SCREEN_H, C_BG)
+        # Always clear Mali-G31 tile buffer cleanly every frame!
+        self._set_blend(0)
+        sdl.SDL_SetRenderDrawColor(self.rend, C_BG[0], C_BG[1], C_BG[2], 255)
+        sdl.SDL_RenderClear(self.rend)
         snap = self.engine.snapshot()
         self.draw_header(snap)
 
@@ -312,27 +315,11 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
 
     def _capture_alttab_thumb(self):
         try:
-            os.makedirs(os.path.dirname(PH_THUMB_PATH), exist_ok=True)
-            SDL_PIXELFORMAT_RGB24 = 0x17101803
-            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
-            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
-            sdl.SDL_RenderReadPixels.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int]
-            sdl.SDL_RenderReadPixels.restype = ctypes.c_int
-            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
-            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
-            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
-            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
-            class _SH(ctypes.Structure):
-                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
-            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 24, SDL_PIXELFORMAT_RGB24)
-            if surf:
-                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
-                if sdl.SDL_RenderReadPixels(self.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
-                    tmp = PH_THUMB_PATH + ".tmp"
-                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
-                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
-                        os.replace(tmp, PH_THUMB_PATH)
-                sdl.SDL_FreeSurface(surf)
+            ts_dir = "/mnt/mmc/MUOS/application/Task Switcher"
+            if ts_dir not in sys.path:
+                sys.path.insert(0, ts_dir)
+            from switcher_core.thumbnail import capture_fb0_thumbnail
+            capture_fb0_thumbnail(PH_THUMB_PATH)
         except Exception:
             pass
 
@@ -359,9 +346,12 @@ class PHRadioApp(RadioGfxMixin, CatalogControllerMixin, RadioViewsMixin, RadioIn
                 self.update()
                 self.render()
                 dt = time.time() - t0
-                sleep_s = (0.12 if self.screen_off else 0.025) - dt
-                if sleep_s > 0:
-                    time.sleep(sleep_s)
+                if self.screen_off:
+                    if dt < 0.12:
+                        time.sleep(0.12 - dt)
+                elif dt < 0.008:
+                    # Let SDL_RENDERER_PRESENTVSYNC pace cleanly at 60 Hz (NEVER sleep 25ms -> 30Hz IPS flicker!)
+                    time.sleep(0.016 - dt)
         finally:
             self.cleanup()
 

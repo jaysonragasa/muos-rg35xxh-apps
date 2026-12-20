@@ -549,28 +549,11 @@ class BluetoothReceiverApp:
 
     def _capture_alttab_thumb(self):
         try:
-            os.makedirs("/tmp/alttab", exist_ok=True)
-            thumb = "/tmp/alttab/thumb_bt_audio.bmp"
-            SDL_PIXELFORMAT_RGB24 = 0x17101803
-            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
-            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
-            sdl.SDL_RenderReadPixels.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_int]
-            sdl.SDL_RenderReadPixels.restype = ctypes.c_int
-            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
-            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
-            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
-            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
-            class _SH(ctypes.Structure):
-                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
-            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 24, SDL_PIXELFORMAT_RGB24)
-            if surf:
-                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
-                if sdl.SDL_RenderReadPixels(self.gfx.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
-                    tmp = thumb + ".tmp"
-                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
-                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
-                        os.replace(tmp, thumb)
-                sdl.SDL_FreeSurface(surf)
+            ts_dir = "/mnt/mmc/MUOS/application/Task Switcher"
+            if ts_dir not in sys.path:
+                sys.path.insert(0, ts_dir)
+            from switcher_core.thumbnail import capture_fb0_thumbnail
+            capture_fb0_thumbnail("/tmp/alttab/thumb_bt_audio.bmp")
         except Exception:
             pass
 

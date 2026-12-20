@@ -221,6 +221,7 @@ class MetroGFX:
         self.max_text_cache = 520
         self.img_cache = collections.OrderedDict()
         self.bg_tex_cache = {}  # theme_idx -> cached 720x480 SDL_Texture
+        self.wall_tex_cache = {}  # bg_image_path -> pre-scaled 704x496 SDL_Texture (with scrim baked!)
         self.cur_arrow = (None, (0, 0))
         self.fonts = {}
         self._blend_mode = -1
@@ -296,32 +297,14 @@ class MetroGFX:
         return tex, (pw, ph)
 
     def capture_bmp(self, path: str) -> bool:
-        """Capture current framebuffer to BMP for ALT+TAB card thumbnail."""
-        if not self.rend or not path:
-            return False
+        """Capture active framebuffer via /dev/fb0 directly (zero Mali-G31 ReadPixels stall!)."""
         try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            SDL_PIXELFORMAT_RGB24 = 0x17101803
-            sdl.SDL_CreateRGBSurfaceWithFormat.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
-            sdl.SDL_CreateRGBSurfaceWithFormat.restype = ctypes.c_void_p
-            sdl.SDL_RWFromFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
-            sdl.SDL_RWFromFile.restype = ctypes.c_void_p
-            sdl.SDL_SaveBMP_RW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
-            sdl.SDL_SaveBMP_RW.restype = ctypes.c_int
-            class _SH(ctypes.Structure):
-                _fields_ = [("flags", ctypes.c_uint32), ("format", ctypes.c_void_p), ("w", ctypes.c_int), ("h", ctypes.c_int), ("pitch", ctypes.c_int), ("pixels", ctypes.c_void_p)]
-            surf = sdl.SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 24, SDL_PIXELFORMAT_RGB24)
-            ok = False
-            if surf:
-                sh = ctypes.cast(surf, ctypes.POINTER(_SH)).contents
-                if sdl.SDL_RenderReadPixels(self.rend, None, SDL_PIXELFORMAT_RGB24, sh.pixels, sh.pitch) == 0:
-                    tmp = path + ".tmp"
-                    rw = sdl.SDL_RWFromFile(tmp.encode("utf-8"), b"wb")
-                    if rw and sdl.SDL_SaveBMP_RW(surf, rw, 1) == 0:
-                        os.replace(tmp, path)
-                        ok = True
-                sdl.SDL_FreeSurface(surf)
-            return ok
+            import sys
+            ts_dir = "/mnt/mmc/MUOS/application/Task Switcher"
+            if ts_dir not in sys.path:
+                sys.path.insert(0, ts_dir)
+            from switcher_core.thumbnail import capture_fb0_thumbnail
+            return capture_fb0_thumbnail(path)
         except Exception:
             return False
 
@@ -344,6 +327,10 @@ class MetroGFX:
             if tex:
                 sdl.SDL_DestroyTexture(tex)
         self.bg_tex_cache.clear()
+        for tex in self.wall_tex_cache.values():
+            if tex:
+                sdl.SDL_DestroyTexture(tex)
+        self.wall_tex_cache.clear()
         for tex, _, _ in self.text_cache.values():
             if tex:
                 sdl.SDL_DestroyTexture(tex)
@@ -627,12 +614,59 @@ class MetroGFX:
         self.bg_tex_cache[idx] = tex
         return tex
 
+    def _get_wallpaper_tex(self, bg_image: str):
+        """Pre-downscale high-res custom wallpaper ONCE into a 704x496 GPU texture with scrim baked!
+        Eliminates 2048x1280 per-frame texture bandwidth & keeps Allwinner H700 cool!"""
+        if bg_image in self.wall_tex_cache:
+            return self.wall_tex_cache[bg_image]
+        if not bg_image or not os.path.isfile(bg_image):
+            return None
+        ww, wh = SCREEN_W + 64, SCREEN_H + 16
+        src = img.IMG_LoadTexture(self.rend, bg_image.encode("utf-8", "ignore"))
+        if not src:
+            self.wall_tex_cache[bg_image] = None
+            return None
+        iw, ih = ctypes.c_int(0), ctypes.c_int(0)
+        sdl.SDL_QueryTexture(src, None, None, ctypes.byref(iw), ctypes.byref(ih))
+        if iw.value <= 0 or ih.value <= 0:
+            sdl.SDL_DestroyTexture(src)
+            self.wall_tex_cache[bg_image] = None
+            return None
+        tex = sdl.SDL_CreateTexture(self.rend, SDL_PIXELFORMAT_ABGR8888, 2, ww, wh)
+        if not tex or sdl.SDL_SetRenderTarget(self.rend, tex) != 0:
+            if tex:
+                sdl.SDL_DestroyTexture(tex)
+            sdl.SDL_DestroyTexture(src)
+            self.wall_tex_cache[bg_image] = None
+            return None
+        self.clear(0, 0, 0)
+        sc = max(ww / iw.value, wh / ih.value)
+        dw, dh = int(iw.value * sc), int(ih.value * sc)
+        dst = SDL_Rect((ww - dw) // 2, (wh - dh) // 2, dw, dh)
+        sdl.SDL_RenderCopy(self.rend, src, None, ctypes.byref(dst))
+        self.fill_rect(0, 0, ww, wh, (8, 12, 22), 68)
+        sdl.SDL_SetRenderTarget(self.rend, None)
+        sdl.SDL_DestroyTexture(src)  # Free multi-MB full-res source texture immediately!
+        sdl.SDL_SetTextureBlendMode(tex, 0)
+        self._blend_mode = -1
+        # Keep only latest 2 wallpapers cached in VRAM
+        while len(self.wall_tex_cache) >= 2:
+            old_k = next(iter(self.wall_tex_cache))
+            old_t = self.wall_tex_cache.pop(old_k)
+            if old_t:
+                sdl.SDL_DestroyTexture(old_t)
+        self.wall_tex_cache[bg_image] = tex
+        return tex
+
     # ---- Pre-Rendered Windows 8 Start Screen Background (1 GPU Blit — Cool & Flicker-Free!) ----
     def draw_start_bg(self, theme_idx: int, scroll_x: float, anim_t: float, bg_image: str = ""):
         if bg_image and os.path.isfile(bg_image):
-            px = max(0.0, min(56.0, scroll_x * 0.08))
-            if self.blit_image_cover(bg_image, int(-px), -8, SCREEN_W + 64, SCREEN_H + 16):
-                self.fill_rect(0, 0, SCREEN_W, SCREEN_H, (8, 12, 22), 68)
+            wtex = self._get_wallpaper_tex(bg_image)
+            if wtex:
+                px = max(0, min(56, int(scroll_x * 0.08)))
+                r = self._rect_tmp
+                r.x, r.y, r.w, r.h = -px, -8, SCREEN_W + 64, SCREEN_H + 16
+                sdl.SDL_RenderCopy(self.rend, wtex, None, ctypes.byref(r))
                 return
         tex = self._get_theme_bg_tex(theme_idx)
         if tex:
