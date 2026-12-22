@@ -173,15 +173,22 @@ class PocketRenderer:
         sdl.SDL_RenderFillRect(self.rend, ctypes.byref(r))
 
     def draw_rect(self, x: int, y: int, w: int, h: int, color: tuple, thickness: int = 1):
-        if w <= 0 or h <= 0:
+        if w <= 0 or h <= 0 or thickness <= 0:
             return
         a = color[3] if len(color) > 3 else 255
         self._set_blend(1 if a < 255 else 0)
         sdl.SDL_SetRenderDrawColor(self.rend, color[0], color[1], color[2], a)
+        ix, iy, iw, ih, t = int(x), int(y), int(w), int(h), int(thickness)
         r = self._rect
-        for i in range(thickness):
-            r.x, r.y, r.w, r.h = int(x + i), int(y + i), int(w - i * 2), int(h - i * 2)
-            sdl.SDL_RenderDrawRect(self.rend, ctypes.byref(r))
+        # Top, Bottom, Left, Right fill-bars (uniform & crisp across Mali-G31 and software renderers)
+        r.x, r.y, r.w, r.h = ix, iy, iw, t
+        sdl.SDL_RenderFillRect(self.rend, ctypes.byref(r))
+        r.x, r.y, r.w, r.h = ix, iy + ih - t, iw, t
+        sdl.SDL_RenderFillRect(self.rend, ctypes.byref(r))
+        r.x, r.y, r.w, r.h = ix, iy + t, t, max(0, ih - t * 2)
+        sdl.SDL_RenderFillRect(self.rend, ctypes.byref(r))
+        r.x, r.y, r.w, r.h = ix + iw - t, iy + t, t, max(0, ih - t * 2)
+        sdl.SDL_RenderFillRect(self.rend, ctypes.byref(r))
 
     def set_clip(self, x: int | None, y: int = 0, w: int = 0, h: int = 0):
         if x is None:

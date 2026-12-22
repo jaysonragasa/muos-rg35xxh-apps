@@ -8,6 +8,7 @@ BIN_DIR = os.path.join(APP_DIR, "bin")
 MODELS_DIR = os.path.join(APP_DIR, "models")
 SD_MODELS_DIR = "/mnt/mmc/MODELS"
 STATE_PATH = os.path.join(APP_DIR, "pocket_ai_state.json")
+ONLINE_CONFIG_PATH = os.path.join(APP_DIR, "online_providers.json")
 
 LLAMA_SERVER_BIN = os.path.join(BIN_DIR, "llama-server")
 LLAMA_PORT = 18088
@@ -117,6 +118,129 @@ MODEL_CATALOG = [
     },
 ]
 
+# Curated Online Cloud & Home-LAN OpenAI-Compatible Models
+ONLINE_MODEL_PRESETS = [
+    {
+        "id": "online::gemini-2.5-flash",
+        "name": "Gemini 2.5 Flash",
+        "provider": "Google Gemini",
+        "key_group": "gemini",
+        "badge": "GEMINI",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "api_model": "gemini-2.5-flash",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Fast Google cloud LLM (free tier key at aistudio.google.com).",
+    },
+    {
+        "id": "online::gemini-2.5-flash-lite",
+        "name": "Gemini 2.5 Flash-Lite",
+        "provider": "Google Gemini",
+        "key_group": "gemini",
+        "badge": "GEMINI",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "api_model": "gemini-2.5-flash-lite",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Ultra-fast lightweight Google Gemini streaming model.",
+    },
+    {
+        "id": "online::groq-llama70b",
+        "name": "Llama 3.3 70B (Groq)",
+        "provider": "Groq",
+        "key_group": "groq",
+        "badge": "GROQ",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "api_model": "llama-3.3-70b-versatile",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Blazing-fast 70B model on Groq LPU (free key at console.groq.com).",
+    },
+    {
+        "id": "online::groq-llama8b",
+        "name": "Llama 3.1 8B Instant",
+        "provider": "Groq",
+        "key_group": "groq",
+        "badge": "GROQ",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "api_model": "llama-3.1-8b-instant",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Ultra-fast ~500 tok/s Groq free-tier cloud model.",
+    },
+    {
+        "id": "online::openrouter-free",
+        "name": "OpenRouter Free Auto",
+        "provider": "OpenRouter",
+        "key_group": "openrouter",
+        "badge": "ROUTER",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "api_model": "openrouter/free",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Auto-routes to top free community models (openrouter.ai).",
+    },
+    {
+        "id": "online::deepseek-chat",
+        "name": "DeepSeek Chat",
+        "provider": "DeepSeek",
+        "key_group": "deepseek",
+        "badge": "DEEP",
+        "url": "https://api.deepseek.com/v1/chat/completions",
+        "api_model": "deepseek-chat",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Fast, capable DeepSeek cloud model (platform.deepseek.com).",
+    },
+    {
+        "id": "online::openai-4o-mini",
+        "name": "GPT-4o Mini",
+        "provider": "OpenAI",
+        "key_group": "openai",
+        "badge": "OPENAI",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "api_model": "gpt-4o-mini",
+        "requires_key": True,
+        "is_lan": False,
+        "stream": True,
+        "desc": "Compact, fast OpenAI cloud model (platform.openai.com).",
+    },
+    {
+        "id": "online::ollama-lan",
+        "name": "Ollama (Home PC LAN)",
+        "provider": "Ollama LAN",
+        "key_group": "",
+        "lan_group": "ollama",
+        "badge": "LAN",
+        "url": "http://192.168.1.100:11434/v1/chat/completions",
+        "api_model": "llama3.2",
+        "requires_key": False,
+        "is_lan": True,
+        "stream": True,
+        "desc": "No key! Run big models on your PC over Wi-Fi; [SEL] scans models.",
+    },
+    {
+        "id": "online::lmstudio-lan",
+        "name": "LM Studio (Home PC LAN)",
+        "provider": "LM Studio LAN",
+        "key_group": "",
+        "lan_group": "lmstudio",
+        "badge": "LAN",
+        "url": "http://192.168.1.100:1234/v1/chat/completions",
+        "api_model": "local-model",
+        "requires_key": False,
+        "is_lan": True,
+        "stream": True,
+        "desc": "No key! Connect to LM Studio on your PC; [SEL] discovers models.",
+    },
+]
+
 # Switchable AI Personas ([L1/R1])
 PERSONAS = [
     (
@@ -164,4 +288,21 @@ OSK_ROWS = [
     list("ASDFGHJKL?"),
     list("ZXCVBNM,.!"),
     ["SPACE", "BKSP", "CLEAR", "SEND"],
+]
+
+# Extended OSK rows for URL / API Key / Model ID editing (supports SHIFT case & symbols)
+CFG_OSK_LOWER = [
+    list("1234567890-"),
+    list("qwertyuiop:"),
+    list("asdfghjkl/."),
+    list("zxcvbnm_@?="),
+    ["SHIFT", "BKSP", "CLEAR", "SAVE"],
+]
+
+CFG_OSK_UPPER = [
+    list("!@#$%^&*()_"),
+    list("QWERTYUIOP:"),
+    list("ASDFGHJKL/."),
+    list("ZXCVBNM-+~="),
+    ["shift", "BKSP", "CLEAR", "SAVE"],
 ]

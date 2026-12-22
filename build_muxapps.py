@@ -290,12 +290,13 @@ APP_SPECS = [
         "src_dir": "PocketAI",
         "screenshot": "pocket_ai.png",
         "summary": (
-            "100% offline local LLM chat application for Anbernic RG35XX H powered by ARM64 "
-            "llama.cpp (4-thread Cortex-A53 NEON) with streaming token-by-token chat bubbles, "
-            "5 switchable AI Personas (Assistant, Retro Game Guide, Storyteller, Pocket Coder, "
-            "Trivia Host), 1-tap Quick Prompts + QWERTY OSK + USB Keyboard support, live tok/s "
-            "& RAM/thermal telemetry, and an in-app resumable downloader for 1 GB-RAM-safe GGUF "
-            "models (SmolLM2 135M/360M, Gemma 3 270M, Qwen2.5 0.5B, Qwen3 0.6B)."
+            "Offline + Online hybrid LLM chat application for Anbernic RG35XX H: run 100% offline "
+            "tiny GGUF models natively via ARM64 llama.cpp (SmolLM2 135M/360M, Gemma 3 270M, "
+            "Qwen2.5 0.5B, Qwen3 0.6B) OR switch instantly to Online Cloud APIs (Google Gemini, "
+            "Groq, OpenRouter, DeepSeek, OpenAI) and Home-PC LAN servers (Ollama & LM Studio with "
+            "live model auto-discovery), automatically stopping local llama-server to save RAM & "
+            "battery. Features real-time SSE token streaming, 5 AI Personas, Quick Prompts, OSK + "
+            "USB Keyboard input, and live tok/s & RAM/thermal telemetry."
         ),
         "files": ["pocket_ai.py", "mux_launch.sh"],
         "pkg_dirs": ["ai_core"],

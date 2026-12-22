@@ -14,6 +14,7 @@ boot_manager.enabled
 daemon.enabled
 switcher_config.json
 custom_sites.json
+online_providers.json
 
 # Runtime caches & logs
 cache/

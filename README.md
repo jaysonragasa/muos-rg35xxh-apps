@@ -132,9 +132,11 @@ System-wide **ALT+TAB Task Switcher & Background Audio Manager** for muOS (`640Ã
 ---
 
 ### 14. Pocket AI (`PocketAI/`)
-**100% offline local LLM chat** running natively on the Anbernic RG35XX H's quad-core ARM64 Cortex-A53 CPU via **`llama.cpp`** (`llama-server`, 4-thread ARMv8.0 NEON) inside 1 GB RAM: real-time token-by-token streaming chat bubbles, **5 switchable AI Personas** (`[L1/R1]`: *Pocket Assistant*, *Retro Game Guide*, *Storyteller*, *Pocket Coder*, *Trivia Host*), 1-tap **Quick Prompts** + QWERTY On-Screen Keyboard + **USB Keyboard** support, live **`tok/s` / RAM / H700 thermal** telemetry, and an in-app **GGUF Model Manager & Resumable Downloader** pre-configured for 1 GB-RAM-safe models (*SmolLM2 135M*, *SmolLM2 360M*, *Gemma 3 270M*, *Qwen2.5 0.5B*, *Qwen3 0.6B*) plus automatic ARM64 engine setup.
+**Offline + Online hybrid LLM chat** for the Anbernic RG35XX H: seamlessly switch between **100% offline local GGUF models** running natively on the Allwinner H700 ARM64 CPU via **`llama.cpp`** (*SmolLM2 135M/360M*, *Gemma 3 270M*, *Qwen2.5 0.5B*, *Qwen3 0.6B* â€” with resumable in-app downloader & auto ARM64 engine installer) AND **Online Cloud & Home-LAN OpenAI-compatible models** (*Google Gemini 2.5 Flash/Lite*, *Groq Llama 3.3 70B / 3.1 8B*, *OpenRouter Free Auto*, *DeepSeek V3*, *OpenAI GPT-4o Mini*, plus **Home PC Ollama & LM Studio** with `[SELECT]` live `/v1/models` auto-discovery and custom JSON endpoints). Switching to an online/LAN model automatically shuts down local `llama-server` to free RAM & save battery. Includes real-time SSE token streaming, **5 switchable AI Personas** (`[L1/R1]`), 1-tap **Quick Prompts** + QWERTY OSK + **USB Keyboard** support, and live `tok/s` / RAM / H700 thermal telemetry.
 
-![Pocket AI Offline Local LLM](screenshots/pocket_ai.png)
+| Offline Local LLM Chat (`llama.cpp`) | Online Cloud & LAN Model Switcher (`[Y]`) |
+| :---: | :---: |
+| ![Pocket AI Offline Local LLM](screenshots/pocket_ai.png) | ![Pocket AI Online Cloud & LAN Models](screenshots/pocket_ai_online.png) |
 
 ---
 
