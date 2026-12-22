@@ -131,14 +131,21 @@ System-wide **ALT+TAB Task Switcher & Background Audio Manager** for muOS (`640Ã
 
 ---
 
+### 14. Pocket AI (`PocketAI/`)
+**100% offline local LLM chat** running natively on the Anbernic RG35XX H's quad-core ARM64 Cortex-A53 CPU via **`llama.cpp`** (`llama-server`, 4-thread ARMv8.0 NEON) inside 1 GB RAM: real-time token-by-token streaming chat bubbles, **5 switchable AI Personas** (`[L1/R1]`: *Pocket Assistant*, *Retro Game Guide*, *Storyteller*, *Pocket Coder*, *Trivia Host*), 1-tap **Quick Prompts** + QWERTY On-Screen Keyboard + **USB Keyboard** support, live **`tok/s` / RAM / H700 thermal** telemetry, and an in-app **GGUF Model Manager & Resumable Downloader** pre-configured for 1 GB-RAM-safe models (*SmolLM2 135M*, *SmolLM2 360M*, *Gemma 3 270M*, *Qwen2.5 0.5B*, *Qwen3 0.6B*) plus automatic ARM64 engine setup.
+
+![Pocket AI Offline Local LLM](screenshots/pocket_ai.png)
+
+---
+
 ## Deploying to Your Anbernic
 
 ### Option 1: Install `.muxapp` Packages via muOS Archive Manager (Recommended)
-1. Download any individual `.muxapp` package (or all 13 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
+1. Download any individual `.muxapp` package (or all 14 from the latest bundle) on the **[GitHub Releases](https://github.com/jaysonragasa/muos-rg35xxh-apps/releases)** page.
 2. Copy the `.muxapp` file(s) to `/mnt/mmc/ARCHIVE/` on your SD card (via SD card reader or SFTP).
 3. On your Anbernic, open **Applications â†’ Archive Manager** and select each `.muxapp` to install directly into `/mnt/mmc/MUOS/application/`.
 
-To build all 13 `.muxapp` packages locally from source:
+To build all 14 `.muxapp` packages locally from source:
 ```powershell
 python build_muxapps.py
 ```
@@ -154,4 +161,4 @@ python Win8/deploy.py
 
 ## Architecture & Standards
 
-All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `sea_core/`, `switcher_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).
+All apps follow modular **SOLID** package architecture (`shell/`, `apps/`, `screensavers/`, `explorer/`, `earth_radio/`, `radio_core/`, `wifi_core/`, `browser_core/`, `bt_core/`, `gta_core/`, `cs_core/`, `sea_core/`, `switcher_core/`, `ai_core/`) with ARM64/Mali-G31 optimizations (SDL2 blend-mode state caching, reusable rects/VBOs, text metric & texture caching, direct `dispdbg` backlight Pocket Mode, and safe `ondemand` CPU governor). See [.agents/rules/solid_anbernic.md](.agents/rules/solid_anbernic.md).

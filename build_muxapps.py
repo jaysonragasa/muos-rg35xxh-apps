@@ -282,6 +282,26 @@ APP_SPECS = [
         "extra": [],
         "exec_files": {"mux_launch.sh", "switcher_ui.py", "task_daemon.py"},
     },
+    {
+        "slug": "pocket-ai",
+        "title": "Pocket AI",
+        "archive": "Pocket_AI.muxapp",
+        "muos_name": "Pocket AI",
+        "src_dir": "PocketAI",
+        "screenshot": "pocket_ai.png",
+        "summary": (
+            "100% offline local LLM chat application for Anbernic RG35XX H powered by ARM64 "
+            "llama.cpp (4-thread Cortex-A53 NEON) with streaming token-by-token chat bubbles, "
+            "5 switchable AI Personas (Assistant, Retro Game Guide, Storyteller, Pocket Coder, "
+            "Trivia Host), 1-tap Quick Prompts + QWERTY OSK + USB Keyboard support, live tok/s "
+            "& RAM/thermal telemetry, and an in-app resumable downloader for 1 GB-RAM-safe GGUF "
+            "models (SmolLM2 135M/360M, Gemma 3 270M, Qwen2.5 0.5B, Qwen3 0.6B)."
+        ),
+        "files": ["pocket_ai.py", "mux_launch.sh"],
+        "pkg_dirs": ["ai_core"],
+        "extra": [],
+        "exec_files": {"mux_launch.sh", "pocket_ai.py"},
+    },
 ]
 
 

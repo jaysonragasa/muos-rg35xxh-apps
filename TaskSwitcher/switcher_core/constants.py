@@ -182,6 +182,13 @@ KNOWN_APPS = {
         "badge": "3D FPS",
         "sigusr1": False,
     },
+    "Pocket AI": {
+        "slug": "pocket_ai",
+        "script": "pocket_ai.py",
+        "color": (45, 212, 191),
+        "badge": "OFFLINE AI",
+        "sigusr1": False,
+    },
 }
 
 # System virtual destinations always available in Quick Launch / Switcher
