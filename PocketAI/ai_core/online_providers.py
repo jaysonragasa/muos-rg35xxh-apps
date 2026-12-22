@@ -351,8 +351,25 @@ class OnlineProviderManager:
     def _register_lan_models(self, lg: str, prov: str, base: str, found: list[str], key: str = ""):
         chat_u = normalize_chat_url(base)
         host_short = base.replace("http://", "").replace("https://", "")
+
+        # Prefer mid/large chat models (e.g. 7B-14B) ahead of ultra-tiny <2B models for better memory
+        def _rank_model(mid: str) -> tuple[int, str]:
+            lo = mid.lower()
+            if any(k in lo for k in ("embed", "bge", "nomic")):
+                return (9, lo)
+            if any(k in lo for k in (":7b", ":8b", ":9b", ":12b", ":14b")):
+                return (0, lo)
+            if any(k in lo for k in (":20b", ":24b", ":27b", ":30b", ":32b", ":70b")):
+                return (1, lo)
+            if any(k in lo for k in (":3b", ":4b")):
+                return (2, lo)
+            if any(k in lo for k in (":0.5b", ":0.6b", ":0.8b", ":1b", ":1.5b")):
+                return (4, lo)
+            return (3, lo)
+
+        ordered = sorted(found, key=_rank_model)
         new_disc = []
-        for mid in found[:10]:
+        for mid in ordered[:10]:
             new_disc.append({
                 "id": f"online::disc::{lg}::{mid}",
                 "name": f"{mid[:26]} ({prov.split()[0]})",

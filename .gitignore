@@ -8,6 +8,7 @@ venv/
 # Personal / device-specific credentials & runtime state (NEVER commit!)
 wifi_profiles.json
 *_state.json
+*_history.json
 user_state.json
 win31_ini.json
 boot_manager.enabled

@@ -306,6 +306,7 @@ class PocketLLMEngine:
         def _stream():
             final_text = ""
             reasoning_text = ""
+            had_error = False
             first_tok_t = 0.0
             toks = 0
             t_req = time.time()
@@ -372,9 +373,11 @@ class PocketLLMEngine:
             except urllib.error.HTTPError as he:
                 if not final_text:
                     final_text = f"[{_extract_http_error(he)}]"
+                    had_error = True
             except Exception as exc:
                 if not final_text:
                     final_text = f"[Connection Error: {str(exc)[:85]}]"
+                    had_error = True
             finally:
                 tps_final = self.tok_per_sec
                 with self.lock:
@@ -389,7 +392,8 @@ class PocketLLMEngine:
                 cb = self.on_reply_done
                 if cb:
                     out_txt = final_text.strip() or reasoning_text.strip() or "(stopped)"
-                    cb(out_txt, tps_final, model_label, mode)
+                    is_err = had_error or (out_txt == "(stopped)")
+                    cb(out_txt, tps_final, model_label, mode, is_err)
 
         self._gen_thread = threading.Thread(target=_stream, daemon=True)
         self._gen_thread.start()

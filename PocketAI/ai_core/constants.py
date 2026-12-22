@@ -8,6 +8,7 @@ BIN_DIR = os.path.join(APP_DIR, "bin")
 MODELS_DIR = os.path.join(APP_DIR, "models")
 SD_MODELS_DIR = "/mnt/mmc/MODELS"
 STATE_PATH = os.path.join(APP_DIR, "pocket_ai_state.json")
+HISTORY_PATH = os.path.join(APP_DIR, "pocket_ai_history.json")
 ONLINE_CONFIG_PATH = os.path.join(APP_DIR, "online_providers.json")
 
 LLAMA_SERVER_BIN = os.path.join(BIN_DIR, "llama-server")
@@ -70,7 +71,7 @@ MODEL_CATALOG = [
         "desc": "Recommended fast chat on H700; lightest RAM & snappiest replies.",
         "filename": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
         "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf",
-        "ctx": 1024,
+        "ctx": 2048,
     },
     {
         "id": "smollm2-360m",
@@ -81,7 +82,7 @@ MODEL_CATALOG = [
         "desc": "Higher quality replies; fits cleanly with ~550 MB free RAM.",
         "filename": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
         "url": "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf",
-        "ctx": 768,
+        "ctx": 1536,
     },
     {
         "id": "gemma3-270m",
@@ -92,7 +93,7 @@ MODEL_CATALOG = [
         "desc": "Google's tiny on-device instruction model.",
         "filename": "gemma-3-270m-it-Q4_K_M.gguf",
         "url": "https://huggingface.co/unsloth/gemma-3-270m-it-GGUF/resolve/main/gemma-3-270m-it-Q4_K_M.gguf",
-        "ctx": 768,
+        "ctx": 1536,
     },
     {
         "id": "qwen25-05b",
@@ -103,7 +104,7 @@ MODEL_CATALOG = [
         "desc": "Best general knowledge, coding & gaming tips in 1GB RAM.",
         "filename": "Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
         "url": "https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
-        "ctx": 768,
+        "ctx": 1536,
     },
     {
         "id": "qwen3-06b",
@@ -114,7 +115,7 @@ MODEL_CATALOG = [
         "desc": "Next-gen tiny Qwen3 model (tight RAM, concise context).",
         "filename": "Qwen3-0.6B-Q4_K_M.gguf",
         "url": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
-        "ctx": 512,
+        "ctx": 1536,
     },
 ]
 
@@ -246,17 +247,17 @@ PERSONAS = [
     (
         "assistant",
         "Pocket Assistant",
-        "You are Pocket AI, a concise, helpful offline assistant running on an Anbernic handheld. Keep replies short (2-5 sentences), clear, and friendly.",
+        "You are Pocket AI, a concise, helpful assistant running on an Anbernic handheld. Always remember details from earlier messages in the conversation. Keep replies short (2-5 sentences), clear, and friendly.",
     ),
     (
         "retro",
         "Retro Game Guide",
-        "You are an expert retro video game guide (NES, SNES, GBA, PS1, Arcade). Give short, spoiler-light tips, secrets, and recommendations.",
+        "You are an expert retro video game guide (NES, SNES, GBA, PS1, Arcade). Remember the game and details the user mentions across turns. Give short, spoiler-light tips, secrets, and recommendations.",
     ),
     (
         "story",
         "Storyteller",
-        "You are an imaginative interactive fiction writer. Write vivid, punchy 3-sentence adventure scenes and offer 2 short choices at the end.",
+        "You are an imaginative interactive fiction writer. Always continue directly from the previous turn and remember every character name, item, and choice made so far. Write vivid 3-sentence scenes and end with 2 numbered choices (1 and 2).",
     ),
     (
         "coder",

@@ -33,6 +33,7 @@ from ai_core.constants import (
     BTN_Y,
     CFG_OSK_LOWER,
     CFG_OSK_UPPER,
+    HISTORY_PATH,
     OSK_ROWS,
     PERSONAS,
     QUICK_PROMPTS,
@@ -97,9 +98,11 @@ class PocketAIApp:
         self.toast_msg = ""
         self.toast_until = 0.0
         self.exit_confirm_until = 0.0
+        self.clear_confirm_until = 0.0
         self.dpad_prev = (0, 0)
         self.dpad_next_rep = 0.0
 
+        self._load_history()
         self._autoload_last_model()
 
     def _load_state(self):
@@ -121,6 +124,29 @@ class PocketAIApp:
                     "last_model_id": self.last_model_id,
                 }, f, indent=2)
             os.replace(tmp, STATE_PATH)
+        except OSError:
+            pass
+
+    def _load_history(self):
+        try:
+            if os.path.isfile(HISTORY_PATH):
+                with open(HISTORY_PATH, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                if isinstance(raw, list):
+                    cleaned = []
+                    for m in raw[-60:]:
+                        if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str):
+                            cleaned.append(m)
+                    self.messages = cleaned
+        except Exception:
+            pass
+
+    def _save_history(self):
+        try:
+            tmp = HISTORY_PATH + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.messages[-60:], f, indent=2)
+            os.replace(tmp, HISTORY_PATH)
         except OSError:
             pass
 
@@ -156,10 +182,66 @@ class PocketAIApp:
                 self.engine.load_model(preferred)
                 return
 
-    def _on_reply_done(self, text: str, tps: float, model_label: str, mode: str):
-        self._pending_reply = (text, tps, model_label, mode)
+    def _on_reply_done(self, text: str, tps: float, model_label: str, mode: str, is_error: bool = False):
+        self._pending_reply = (text, tps, model_label, mode, is_error)
+
+    def _commit_pending_reply(self):
+        if self._pending_reply is None:
+            return
+        txt, tps, m_lbl, m_mode, is_err = self._pending_reply
+        self._pending_reply = None
+        self.messages.append({
+            "role": "assistant",
+            "content": txt,
+            "tps": tps,
+            "model": m_lbl,
+            "mode": m_mode,
+            "is_error": bool(is_err),
+        })
+        self.auto_scroll = True
+        self._save_history()
+
+    def _build_context_messages(self, mode: str) -> list[dict]:
+        """Build a clean, strictly alternating [system, user, assistant, ..., user] prompt window."""
+        _, _, sys_prompt = PERSONAS[self.persona_idx]
+        max_msgs = 40 if mode == "online" else 12
+        max_chars = 24000 if mode == "online" else 2800
+
+        # Filter out error/stopped assistant placeholders and normalize strict alternation
+        clean: list[dict] = []
+        for m in self.messages:
+            role = m.get("role")
+            content = (m.get("content") or "").strip()
+            if role not in ("user", "assistant") or not content:
+                continue
+            if role == "assistant":
+                if m.get("is_error") or content == "(stopped)" or content.startswith(("[HTTP ", "[Connection Error:")):
+                    continue
+            if clean and clean[-1]["role"] == role:
+                # Merge consecutive same-role entries so strict user/assistant templates never break
+                clean[-1]["content"] += "\n" + content
+            else:
+                clean.append({"role": role, "content": content})
+
+        # Keep recent window within message & char budget while guaranteeing we start on 'user'
+        window = clean[-max_msgs:]
+        while window and window[0]["role"] != "user":
+            window.pop(0)
+
+        # Trim oldest user+assistant pairs if over character budget (protecting the latest user turn)
+        total_chars = sum(len(x["content"]) for x in window)
+        while total_chars > max_chars and len(window) >= 3:
+            removed = window.pop(0)
+            total_chars -= len(removed["content"])
+            while window and window[0]["role"] != "user":
+                r2 = window.pop(0)
+                total_chars -= len(r2["content"])
+
+        return [{"role": "system", "content": sys_prompt}] + window
 
     def _send_prompt(self, text: str):
+        # Always flush any just-completed assistant reply BEFORE appending the new user turn!
+        self._commit_pending_reply()
         prompt = text.strip()
         if not prompt:
             return
@@ -168,17 +250,11 @@ class PocketAIApp:
             self.show_toast("Select an Offline or Online model first ([Y])")
             return
         self.messages.append({"role": "user", "content": prompt})
+        self._save_history()
         self.auto_scroll = True
         self.view = "chat"
 
-        _, _, sys_prompt = PERSONAS[self.persona_idx]
-        if snap["mode"] == "online":
-            sys_prompt = sys_prompt.replace("offline assistant", "assistant")
-        ctx_msgs = [{"role": "system", "content": sys_prompt}]
-        keep_turns = 10 if snap["mode"] == "online" else 6
-        for m in self.messages[-keep_turns:]:
-            ctx_msgs.append({"role": m["role"], "content": m["content"]})
-
+        ctx_msgs = self._build_context_messages(snap["mode"])
         self.engine.generate_async(ctx_msgs, temperature=0.7)
 
     def _open_online_cfg(self, item: dict):
@@ -290,10 +366,19 @@ class PocketAIApp:
                 self.view = "models"
                 self.online.auto_discover_lan_async(force=False)
             elif btn == BTN_X:
-                self.messages.clear()
-                self.chat_scroll = 0
-                self.auto_scroll = True
-                self.show_toast("Started new chat", 1.4)
+                now = time.time()
+                if not self.messages:
+                    self.show_toast("Chat is already empty", 1.2)
+                elif now < self.clear_confirm_until:
+                    self.messages.clear()
+                    self._save_history()
+                    self.chat_scroll = 0
+                    self.auto_scroll = True
+                    self.clear_confirm_until = 0.0
+                    self.show_toast("Cleared chat history", 1.5)
+                else:
+                    self.clear_confirm_until = now + 2.5
+                    self.show_toast("Press [X] again to Clear Chat", 2.5)
             elif btn in (BTN_L1, BTN_L2):
                 self.persona_idx = (self.persona_idx - 1) % len(PERSONAS)
                 self._save_state()
@@ -509,22 +594,12 @@ class PocketAIApp:
         try:
             while self.running:
                 t0 = time.perf_counter()
+                # Commit finished reply BEFORE polling inputs so rapid follow-ups never drop prior turns!
+                self._commit_pending_reply()
                 self._poll_inputs()
                 if not self.running:
                     break
-
-                # Commit finished reply on main thread
-                if self._pending_reply is not None:
-                    txt, tps, m_lbl, m_mode = self._pending_reply
-                    self._pending_reply = None
-                    self.messages.append({
-                        "role": "assistant",
-                        "content": txt,
-                        "tps": tps,
-                        "model": m_lbl,
-                        "mode": m_mode,
-                    })
-                    self.auto_scroll = True
+                self._commit_pending_reply()
 
                 # Handle completed model/engine downloads
                 dl = self.models.download_snapshot()
@@ -561,7 +636,9 @@ class PocketAIApp:
                 if dt < 0.016:
                     time.sleep(0.016 - dt)
         finally:
+            self._commit_pending_reply()
             self._save_state()
+            self._save_history()
             self.models.cancel_download()
             self.engine.shutdown()
             if self.joy:

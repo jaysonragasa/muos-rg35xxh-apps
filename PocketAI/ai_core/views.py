@@ -172,9 +172,13 @@ class PocketViews:
                 lw, _ = r.measure_text(r.f_body, ln)
                 if lw > max_lw:
                     max_lw = lw
-            bw = max(140, min(max_bub_w, max_lw + 26))
+            lbl = "YOU" if is_user else f"{m.get('model') or snap['model_name'] or 'POCKET AI'}  •  {'ONLINE' if m.get('mode') == 'online' else 'OFFLINE'}"
+            if (not is_user) and m.get("tps", 0.0) > 0.05:
+                lbl += f"  •  {m['tps']:.1f} t/s"
+            lbl_w, _ = r.measure_text(r.f_micro, lbl)
+            bw = max(140, min(max_bub_w, max(max_lw, lbl_w) + 28))
             bh = 24 + len(wrapped) * line_h + 10
-            laid_out.append((m, is_user, wrapped, bw, bh, total_h))
+            laid_out.append((m, is_user, wrapped, bw, bh, total_h, lbl))
             total_h += bh + 10
 
         max_scroll = max(0, total_h - chat_h)
@@ -185,12 +189,12 @@ class PocketViews:
         app.chat_max_scroll = max_scroll
 
         r.set_clip(0, chat_top, SCREEN_W, chat_h)
-        for m, is_user, wrapped, bw, bh, y_off in laid_out:
+        for m, is_user, wrapped, bw, bh, y_off, lbl in laid_out:
             by = chat_top + y_off - int(app.chat_scroll)
             if by + bh < chat_top or by > chat_top + chat_h:
                 continue
             is_msg_online = (m.get("mode") == "online")
-            ai_accent = C_VIOLET if is_msg_online else C_ACCENT
+            ai_accent = C_RED if m.get("is_error") else (C_VIOLET if is_msg_online else C_ACCENT)
             bx = (SCREEN_W - pad_x - bw) if is_user else pad_x
             bg = C_USER_BUB if is_user else C_AI_BUB
             border = C_BLUE if is_user else (ai_accent if m.get("streaming") else C_BORDER)
@@ -200,15 +204,6 @@ class PocketViews:
                 r.fill_rect(bx, by, 4, bh, ai_accent)
             r.draw_rect(bx, by, bw, bh, border, 1)
 
-            if is_user:
-                lbl = "YOU"
-            else:
-                m_lbl = m.get("model") or snap["model_name"] or "POCKET AI"
-                tag = "ONLINE" if is_msg_online else "OFFLINE"
-                meta_tps = m.get("tps", 0.0)
-                lbl = f"{m_lbl}  •  {tag}"
-                if meta_tps > 0.05:
-                    lbl += f"  •  {meta_tps:.1f} t/s"
             r.draw_text(lbl, bx + 12, by + 5, r.f_micro, C_BLUE if is_user else ai_accent, max_w=bw - 24)
 
             ly = by + 22
@@ -234,7 +229,8 @@ class PocketViews:
         r.fill_rect(mx + 14, my + 26, mw - 28, 34, C_BG)
         r.draw_rect(mx + 14, my + 26, mw - 28, 34, C_GOLD if not app.osk_in_quick else C_BORDER, 1)
         cur = "_" if int(now * 2.5) % 2 == 0 else " "
-        disp = (app.input_text + cur) if app.input_text else ("Type a message or pick a Quick Prompt below..." + cur)
+        tail = app.input_text[-62:] if len(app.input_text) > 62 else app.input_text
+        disp = (tail + cur) if app.input_text else ("Type a message or pick a Quick Prompt below..." + cur)
         r.draw_text(disp, mx + 22, my + 34, r.f_body, C_TEXT if app.input_text else C_TEXT_DIM, max_w=mw - 44)
 
         qy = my + 68
