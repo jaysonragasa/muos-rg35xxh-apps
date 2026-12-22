@@ -38,13 +38,16 @@ def _extract_http_error(exc: urllib.error.HTTPError) -> str:
             if isinstance(err, str) and err:
                 return f"HTTP {code}: {err[:110]}"
             if isinstance(obj, dict) and obj.get("message"):
-                return f"HTTP {code}: {str(obj['message'])[:110]}"
+                m_txt = str(obj["message"])[:90]
+                if code == 429:
+                    return f"HTTP 429: {m_txt} (free tier ~2/min — wait ~30s or use Offline)"
+                return f"HTTP {code}: {m_txt}"
         except Exception:
             pass
     if code in (401, 403):
         return f"HTTP {code}: Invalid or missing API key (press [Y] -> [X] to configure)"
     if code == 429:
-        return "HTTP 429: Rate limit reached — wait a moment or switch models"
+        return "HTTP 429: Free rate limit — wait ~30s or switch to another model ([Y])"
     return f"HTTP {code}: {str(exc.reason)[:80]}"
 
 

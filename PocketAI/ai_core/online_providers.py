@@ -94,6 +94,7 @@ class OnlineProviderManager:
                 "or set your PC IP in lan_hosts for Ollama/LM Studio. Never share this file publicly."
             ),
             "provider_keys": {
+                "ovh": "",
                 "gemini": "",
                 "groq": "",
                 "openrouter": "",

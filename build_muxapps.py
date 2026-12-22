@@ -292,11 +292,13 @@ APP_SPECS = [
         "summary": (
             "Offline + Online hybrid LLM chat application for Anbernic RG35XX H: run 100% offline "
             "tiny GGUF models natively via ARM64 llama.cpp (SmolLM2 135M/360M, Gemma 3 270M, "
-            "Qwen2.5 0.5B, Qwen3 0.6B) OR switch instantly to Online Cloud APIs (Google Gemini, "
-            "Groq, OpenRouter, DeepSeek, OpenAI) and Home-PC LAN servers (Ollama & LM Studio with "
-            "live model auto-discovery), automatically stopping local llama-server to save RAM & "
-            "battery. Features real-time SSE token streaming, 5 AI Personas, Quick Prompts, OSK + "
-            "USB Keyboard input, and live tok/s & RAM/thermal telemetry."
+            "Qwen2.5 0.5B, Qwen3 0.6B) OR switch instantly to 5 zero-key FREE READY cloud models "
+            "(OVHcloud Llama 3.3 70B, DeepSeek V4.1 Flash, Mistral Small 3.2 24B, Gemma 4 26B, "
+            "GPT-OSS 120B), BYOK Cloud APIs (Google Gemini, Groq, OpenRouter, DeepSeek, OpenAI), "
+            "and Home-PC LAN servers (Ollama & LM Studio with live model auto-discovery), "
+            "automatically stopping local llama-server to save RAM & battery. Features real-time "
+            "SSE token streaming, 5 AI Personas, Quick Prompts, OSK + USB Keyboard input, and live "
+            "tok/s & RAM/thermal telemetry."
         ),
         "files": ["pocket_ai.py", "mux_launch.sh"],
         "pkg_dirs": ["ai_core"],
