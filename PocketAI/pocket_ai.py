@@ -288,6 +288,7 @@ class PocketAIApp:
                 self._refresh_lists()
                 self.models_tab = 1 if snap["mode"] == "online" else 0
                 self.view = "models"
+                self.online.auto_discover_lan_async(force=False)
             elif btn == BTN_X:
                 self.messages.clear()
                 self.chat_scroll = 0
@@ -354,6 +355,7 @@ class PocketAIApp:
                 return
             if btn in (BTN_R1, BTN_R2):
                 self.models_tab = 1
+                self.online.auto_discover_lan_async(force=False)
                 return
 
             if self.models_tab == 0:

@@ -274,23 +274,16 @@ class PocketLLMEngine:
                 headers["HTTP-Referer"] = "https://github.com/jaysonragasa/muos-rg35xxh-apps"
                 headers["X-Title"] = "Pocket AI (RG35XX H)"
 
-            if remote.get("minimal_payload"):
-                body_dict = {"messages": messages}
-                am = (remote.get("api_model") or "").strip()
-                if am and am.lower() not in ("auto", "default"):
-                    body_dict["model"] = am
-                elif key and remote.get("key_group") == "pollinations":
-                    url = "https://gen.pollinations.ai/v1/chat/completions"
-                    body_dict["model"] = "openai"
-            else:
-                body_dict = {
-                    "model": remote["api_model"],
-                    "messages": messages,
-                    "stream": do_stream,
-                    "max_tokens": max_tokens or 380,
-                    "temperature": temperature,
-                }
-            timeout_s = 45
+            body_dict = {
+                "model": remote["api_model"],
+                "messages": messages,
+                "stream": do_stream,
+                "max_tokens": max_tokens or (640 if remote.get("is_lan") else 420),
+                "temperature": temperature,
+            }
+            if remote.get("lan_group") == "ollama":
+                body_dict["reasoning_effort"] = "none"
+            timeout_s = 90 if remote.get("is_lan") else 45
             ssl_ctx = ssl.create_default_context() if url.startswith("https://") else None
         else:
             url = f"{LLAMA_BASE_URL}/v1/chat/completions"
@@ -312,6 +305,7 @@ class PocketLLMEngine:
 
         def _stream():
             final_text = ""
+            reasoning_text = ""
             first_tok_t = 0.0
             toks = 0
             t_req = time.time()
@@ -356,6 +350,7 @@ class PocketLLMEngine:
                                 piece = delta.get("content") or ""
                                 r_piece = delta.get("reasoning_content") or delta.get("reasoning") or ""
                                 if r_piece and not piece:
+                                    reasoning_text += r_piece
                                     toks += 1
                                     with self.lock:
                                         self.tok_count = toks
@@ -393,7 +388,8 @@ class PocketLLMEngine:
                         )
                 cb = self.on_reply_done
                 if cb:
-                    cb(final_text.strip() or "(stopped)", tps_final, model_label, mode)
+                    out_txt = final_text.strip() or reasoning_text.strip() or "(stopped)"
+                    cb(out_txt, tps_final, model_label, mode)
 
         self._gen_thread = threading.Thread(target=_stream, daemon=True)
         self._gen_thread.start()

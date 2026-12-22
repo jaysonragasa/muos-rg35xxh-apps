@@ -31,7 +31,8 @@ from ai_core.constants import (
 )
 
 BADGE_COLORS = {
-    "FREE": C_GREEN,
+    "PC FREE": C_GREEN,
+    "FREE LAN": C_GREEN,
     "GEMINI": C_BLUE,
     "GROQ": C_GOLD,
     "ROUTER": C_VIOLET,
@@ -353,7 +354,7 @@ class PocketViews:
         else:
             b_bg = (16, 42, 46)
             b_col = C_GREEN
-            b_txt = "Top 5 FREE models need NO API KEY!  •  [X] Edit Key/IP  •  [SEL] Test / Scan LAN"
+            b_txt = "Home PC Ollama/LM Studio: Zero Key!  •  [SEL] Auto-Scan Wi-Fi  •  [X] Edit IP/Key"
 
         r.fill_rect(18, 90, SCREEN_W - 36, 28, b_bg)
         r.draw_rect(18, 90, SCREEN_W - 36, 28, b_col, 1)
@@ -390,6 +391,8 @@ class PocketViews:
             # Right status pill
             if is_loaded:
                 st_txt, st_col = "ACTIVE", C_GREEN
+            elif m.get("badge") == "PC FREE":
+                st_txt, st_col = "PC READY", C_GREEN
             elif m.get("is_lan"):
                 st_txt, st_col = "LAN", C_BLUE
             elif not m.get("requires_key"):
